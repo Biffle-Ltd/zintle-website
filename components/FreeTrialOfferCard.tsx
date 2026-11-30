@@ -91,12 +91,16 @@ export function FreeTrialOfferCard({
                 : undefined
             }
           >
+            {trial.compareAtPrice != null ? (
+              <span aria-hidden>{price}</span>
+            ) : (
+              price
+            )}
             {trial.compareAtPrice != null && (
               <span className="text-[13px] font-bold line-through decoration-2 text-current/55" aria-hidden>
                 {formatRupee(trial.compareAtPrice, isBiffle)}
               </span>
             )}
-            <span aria-hidden={trial.compareAtPrice != null ? true : undefined}>{price}</span>
           </span>
         </div>
         <p className="relative z-[1] mt-2.5 text-left text-[12px] font-semibold leading-snug text-white">

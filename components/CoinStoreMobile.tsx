@@ -317,12 +317,13 @@ export function TrialBanner({
       />
       <span className="relative z-[1] mx-auto block text-balance text-[16px] font-semibold leading-5">
         {titleStart}
+        {price}
         {trial.compareAtPrice != null && (
           <span className="line-through opacity-70">
-            {formatRupee(trial.compareAtPrice)}{" "}
+            {" "}
+            {formatRupee(trial.compareAtPrice)}
           </span>
         )}
-        {price}
       </span>
       <span className="relative z-[1] mt-1 block text-[12px] font-normal leading-[15px]">
         {trial.compareAtPrice != null

@@ -51,6 +51,7 @@ describe("parseFreeTrialOffer", () => {
     assert.equal(offer.eligible, true);
     assert.equal(offer.planId, 8);
     assert.equal(offer.trialAmount, 2);
+    assert.equal(offer.introPrice, null);
     assert.equal(offer.recurringPrice, 49);
     assert.equal(offer.trialCoins, 80);
     assert.equal(offer.freePlanDuration, 3);
@@ -144,8 +145,66 @@ describe("trial surface", () => {
     });
     const pack = freeTrialToStorePack(resolved.freeTrial!);
     assert.equal(pack.price, 2);
+    assert.equal(resolved.freeTrial?.compareAtPrice, null);
     assert.equal(pack.coins, 80);
     assert.equal(pack.id, 8);
+  });
+
+  it("shows the intro price when the offer has no trial amount", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          ...apiOffer,
+          plan_id: 16,
+          subscription_id: "intro_weekly",
+          trial_amount: null,
+          intro_price: "9.00",
+          recurring_price: "29.00",
+          trial_coins: 90,
+          free_plan_duration: 0,
+        }),
+      }),
+    });
+    const pack = freeTrialToStorePack(resolved.freeTrial!);
+    assert.equal(resolved.freeTrial?.trialAmount, 9);
+    assert.equal(resolved.freeTrial?.compareAtPrice, 29);
+    assert.equal(pack.price, 9);
+    assert.equal(pack.coins, 90);
+    assert.equal(pack.id, 16);
+  });
+
+  it("keeps the trial amount when an intro price is also present", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          ...apiOffer,
+          intro_price: "9.00",
+        }),
+      }),
+    });
+    assert.equal(resolved.freeTrial?.trialAmount, 2);
+    assert.equal(resolved.freeTrial?.compareAtPrice, null);
+  });
+
+  it("does not strike a regular price that is not higher than the intro price", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          ...apiOffer,
+          trial_amount: null,
+          intro_price: "29.00",
+          recurring_price: "29.00",
+        }),
+      }),
+    });
+    assert.equal(resolved.freeTrial?.trialAmount, 29);
+    assert.equal(resolved.freeTrial?.compareAtPrice, null);
   });
 
   it("adds the trial plan id for mandate checkout when a flag is on", () => {

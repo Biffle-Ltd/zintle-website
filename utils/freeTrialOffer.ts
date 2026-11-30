@@ -9,6 +9,8 @@ export type FreeTrialOffer = {
   planId: number | null;
   subscriptionId: string | null;
   trialAmount: number | null;
+  /** First paid period when there is no separate trial amount. */
+  introPrice: number | null;
   recurringPrice: number | null;
   currency: string | null;
   trialCoins: number | null;
@@ -21,6 +23,8 @@ export type VisibleFreeTrial = {
   planId: number;
   subscriptionId: string | null;
   trialAmount: number;
+  /** Regular pack price, struck through when the card is selling the intro price. */
+  compareAtPrice: number | null;
   recurringPrice: number | null;
   trialCoins: number | null;
   freePlanDuration: number;
@@ -32,6 +36,7 @@ export const HIDDEN_FREE_TRIAL_OFFER: FreeTrialOffer = {
   planId: null,
   subscriptionId: null,
   trialAmount: null,
+  introPrice: null,
   recurringPrice: null,
   currency: null,
   trialCoins: null,
@@ -95,6 +100,7 @@ export function parseFreeTrialOffer(raw: unknown): FreeTrialOffer {
     planId,
     subscriptionId: parseText(offer.subscription_id ?? offer.subscriptionId),
     trialAmount: parseAmount(offer.trial_amount ?? offer.trialAmount),
+    introPrice: parseAmount(offer.intro_price ?? offer.introPrice),
     recurringPrice: parseAmount(offer.recurring_price ?? offer.recurringPrice),
     currency: parseText(offer.currency),
     trialCoins: parseWhole(offer.trial_coins ?? offer.trialCoins),
@@ -146,9 +152,23 @@ export function withTrialMandatePlanId(
   return [...planIds, trialId];
 }
 
-function chargeAmount(offer: FreeTrialOffer): number {
-  if (offer.trialAmount != null && offer.trialAmount > 0) return offer.trialAmount;
-  return PENNY_DROP_RUPEES;
+/** Price on the trial card. A real trial amount wins. Otherwise the intro price, with the regular price struck through when it is higher. */
+function trialCardPrice(offer: FreeTrialOffer): {
+  pay: number;
+  compareAtPrice: number | null;
+} {
+  if (offer.trialAmount != null && offer.trialAmount > 0) {
+    return { pay: offer.trialAmount, compareAtPrice: null };
+  }
+  if (offer.introPrice != null && offer.introPrice > 0) {
+    const regular = offer.recurringPrice;
+    return {
+      pay: offer.introPrice,
+      compareAtPrice:
+        regular != null && regular > offer.introPrice ? regular : null,
+    };
+  }
+  return { pay: PENNY_DROP_RUPEES, compareAtPrice: null };
 }
 
 export function visibleFreeTrialCard(options: {
@@ -168,10 +188,12 @@ export function visibleFreeTrialCard(options: {
   if (!isInrCurrency(options.offer.currency)) {
     return null;
   }
+  const price = trialCardPrice(options.offer);
   return {
     planId: options.offer.planId,
     subscriptionId: options.offer.subscriptionId,
-    trialAmount: chargeAmount(options.offer),
+    trialAmount: price.pay,
+    compareAtPrice: price.compareAtPrice,
     recurringPrice: options.offer.recurringPrice,
     trialCoins: options.offer.trialCoins,
     freePlanDuration:

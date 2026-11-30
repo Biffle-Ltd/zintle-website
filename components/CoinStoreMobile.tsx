@@ -5,7 +5,7 @@ import {
   splitCoinStoreOffers,
 } from "../utils/coinStoreOffer";
 import { uniqueWeeklyPlans, weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
-import { freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
+import { freeTrialThenLabel, freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
 import {
   ZINTLE_BALANCE_COIN_SRC,
   ZINTLE_TRIAL_BANNER_SRC,
@@ -292,10 +292,11 @@ export function TrialBanner({
 }) {
   const clock = useDayCountdown();
   const coins = trial.trialCoins;
-  const title =
+  const price = formatRupee(trial.trialAmount);
+  const titleStart =
     coins != null && coins > 0
-      ? `Trail Pack - ${formatCoins(coins)} Coins for ${formatRupee(trial.trialAmount)}`
-      : `Trail Pack for ${formatRupee(trial.trialAmount)}`;
+      ? `Trail Pack - ${formatCoins(coins)} Coins for `
+      : "Trail Pack for ";
 
   return (
     <PressableCard
@@ -315,10 +316,18 @@ export function TrialBanner({
         className="pointer-events-none absolute inset-0 h-full w-full rounded-[16px] object-cover"
       />
       <span className="relative z-[1] mx-auto block text-balance text-[16px] font-semibold leading-5">
-        {title}
+        {titleStart}
+        {trial.compareAtPrice != null && (
+          <span className="line-through opacity-70">
+            {formatRupee(trial.compareAtPrice)}{" "}
+          </span>
+        )}
+        {price}
       </span>
       <span className="relative z-[1] mt-1 block text-[12px] font-normal leading-[15px]">
-        A small token to get you started
+        {trial.compareAtPrice != null
+          ? freeTrialThenLabel(trial)
+          : "A small token to get you started"}
       </span>
       <span className="relative z-[1] mt-1.5 inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white">
         {clock.hours} H : {clock.minutes} M

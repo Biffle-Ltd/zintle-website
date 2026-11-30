@@ -34,7 +34,7 @@ export function FreeTrialOfferCard({
   // selection ring sat outside the card where the store's overflow clips it.
   const frame = isBiffle
     ? selected
-      ? "border-[#DB2777] bg-[#DB2777] shadow-[0_10px_24px_rgba(219,39,119,0.32)]"
+      ? "border-green-500 bg-green-500 shadow-[0_10px_24px_rgba(34,197,94,0.32)]"
       : "border-[#F9A8D4] bg-[#F9A8D4] shadow-[0_8px_20px_rgba(219,39,119,0.22)]"
     : selected
       ? "border-white bg-white shadow-[0_10px_28px_rgba(251,191,36,0.42)]"
@@ -68,8 +68,8 @@ export function FreeTrialOfferCard({
             Best offer
           </span>
         </div>
-        <div className="relative z-[1] mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/25 bg-black/20 px-4 py-3">
-          <div className="flex items-center gap-2 text-[28px] font-extrabold leading-none text-white">
+        <div className="relative z-[1] mt-3 flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white/25 bg-black/20 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2 text-[28px] font-extrabold leading-none text-white">
             {coins != null && coins > 0 && (
               <>
                 {isBiffle ? (
@@ -77,16 +77,26 @@ export function FreeTrialOfferCard({
                 ) : (
                   <ZintleCoinIcon className={COIN_ICON_CLASS} />
                 )}
-                <span>{coins}</span>
+                <span className="truncate">{coins}</span>
               </>
             )}
           </div>
           <span
-            className={`shrink-0 rounded-xl bg-white px-3.5 py-2 text-xl font-extrabold tabular-nums shadow-[0_4px_12px_rgba(0,0,0,0.18)] ${
+            className={`inline-flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-0.5 rounded-xl bg-white px-3.5 py-2 text-xl font-extrabold tabular-nums shadow-[0_4px_12px_rgba(0,0,0,0.18)] ${
               isBiffle ? "text-[#BE185D]" : "text-[#9F1239]"
             }`}
+            aria-label={
+              trial.compareAtPrice != null
+                ? `${price}, was ${formatRupee(trial.compareAtPrice, isBiffle)}`
+                : undefined
+            }
           >
-            {price}
+            {trial.compareAtPrice != null && (
+              <span className="text-[13px] font-bold line-through decoration-2 text-current/55" aria-hidden>
+                {formatRupee(trial.compareAtPrice, isBiffle)}
+              </span>
+            )}
+            <span aria-hidden={trial.compareAtPrice != null ? true : undefined}>{price}</span>
           </span>
         </div>
         <p className="relative z-[1] mt-2.5 text-left text-[12px] font-semibold leading-snug text-white">

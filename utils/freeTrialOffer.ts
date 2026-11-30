@@ -23,6 +23,8 @@ export type VisibleFreeTrial = {
   planId: number;
   subscriptionId: string | null;
   trialAmount: number;
+  /** Intro price when the offer has one above zero. The card title uses this. */
+  introPrice: number | null;
   /** Regular pack price, struck through when the card is selling the intro price. */
   compareAtPrice: number | null;
   recurringPrice: number | null;
@@ -193,6 +195,12 @@ export function visibleFreeTrialCard(options: {
     planId: options.offer.planId,
     subscriptionId: options.offer.subscriptionId,
     trialAmount: price.pay,
+    introPrice:
+      options.offer.introPrice != null &&
+      options.offer.introPrice > 0 &&
+      price.pay === options.offer.introPrice
+        ? options.offer.introPrice
+        : null,
     compareAtPrice: price.compareAtPrice,
     recurringPrice: options.offer.recurringPrice,
     trialCoins: options.offer.trialCoins,
@@ -297,7 +305,7 @@ export function freeTrialToStorePack(trial: VisibleFreeTrial): CoinStorePack {
     id: trial.planId,
     coins: trial.trialCoins ?? 0,
     price: trial.trialAmount,
-    name: "Free trial",
+    name: trial.introPrice != null ? "Weekly Plan" : "Free trial",
   };
 }
 

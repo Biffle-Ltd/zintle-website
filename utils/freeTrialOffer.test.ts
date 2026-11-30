@@ -79,6 +79,7 @@ describe("trial surface", () => {
     });
     assert.equal(store.freeTrial?.planId, 8);
     assert.equal(store.freeTrial?.trialAmount, 2);
+    assert.equal(store.freeTrial?.introPrice, null);
     assert.equal(store.featuredWeeklyPlan, null);
 
     const popup = resolveCoinStoreTrialSurface({
@@ -145,6 +146,7 @@ describe("trial surface", () => {
     });
     const pack = freeTrialToStorePack(resolved.freeTrial!);
     assert.equal(pack.price, 2);
+    assert.equal(pack.name, "Free trial");
     assert.equal(resolved.freeTrial?.compareAtPrice, null);
     assert.equal(pack.coins, 80);
     assert.equal(pack.id, 8);
@@ -169,8 +171,10 @@ describe("trial surface", () => {
     });
     const pack = freeTrialToStorePack(resolved.freeTrial!);
     assert.equal(resolved.freeTrial?.trialAmount, 9);
+    assert.equal(resolved.freeTrial?.introPrice, 9);
     assert.equal(resolved.freeTrial?.compareAtPrice, 29);
     assert.equal(pack.price, 9);
+    assert.equal(pack.name, "Weekly Plan");
     assert.equal(pack.coins, 90);
     assert.equal(pack.id, 16);
   });
@@ -187,6 +191,7 @@ describe("trial surface", () => {
       }),
     });
     assert.equal(resolved.freeTrial?.trialAmount, 2);
+    assert.equal(resolved.freeTrial?.introPrice, null);
     assert.equal(resolved.freeTrial?.compareAtPrice, null);
   });
 
@@ -204,7 +209,23 @@ describe("trial surface", () => {
       }),
     });
     assert.equal(resolved.freeTrial?.trialAmount, 29);
+    assert.equal(resolved.freeTrial?.introPrice, 29);
     assert.equal(resolved.freeTrial?.compareAtPrice, null);
+  });
+
+  it("ignores a zero intro price", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          ...apiOffer,
+          intro_price: "0",
+        }),
+      }),
+    });
+    assert.equal(resolved.freeTrial?.introPrice, null);
+    assert.equal(resolved.freeTrial?.trialAmount, 2);
   });
 
   it("adds the trial plan id for mandate checkout when a flag is on", () => {

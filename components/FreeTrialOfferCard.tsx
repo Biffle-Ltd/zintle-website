@@ -60,7 +60,7 @@ export function FreeTrialOfferCard({
         />
         <div className="relative z-[1] flex items-center justify-between gap-3">
           <p className="text-[15px] font-extrabold tracking-wide text-white">
-            Free trial
+            {trial.introPrice != null ? "Weekly Plan" : "Free trial"}
           </p>
           <span
             className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider shadow-sm ${badge}`}

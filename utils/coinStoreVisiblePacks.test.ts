@@ -45,7 +45,7 @@ describe("getZintleVisibleStorePacks", () => {
       timerPack: null,
       exclusiveDeals: [starter, value],
       topPlans: [recommended],
-      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trail" }),
+      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trial" }),
     });
     assert.deepEqual(
       rows.map((row) => row.id),
@@ -64,7 +64,7 @@ describe("getZintleVisibleStorePacks", () => {
         starter,
       ],
       topPlans: [recommended],
-      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trail" }),
+      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trial" }),
     });
     assert.deepEqual(
       rows.map((row) => row.id),
@@ -80,7 +80,7 @@ describe("getZintleVisibleStorePacks", () => {
       timerPack: null,
       exclusiveDeals: [starter],
       topPlans: [recommended],
-      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trail" }),
+      freeTrialPack: pack({ id: 7, coins: 50, price: 2, name: "Trial" }),
     });
     assert.deepEqual(
       rows.map((row) => row.id),

@@ -348,7 +348,7 @@ export function TrialBanner({
   // Intro offers sell the first period at intro_price. The headline names
   // that weekly pack and strikes the regular price beside the deal price.
   const intro = trial.introPrice != null;
-  const packLabel = intro || trial.pricedPlan ? "Weekly Pack" : "Trail Pack";
+  const packLabel = intro || trial.pricedPlan ? "Weekly Pack" : "Trial Pack";
   const titleStart =
     coins != null && coins > 0
       ? `${packLabel} - ${formatCoins(coins)} Coins for `

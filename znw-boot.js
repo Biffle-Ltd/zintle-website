@@ -15,9 +15,6 @@
   var FA_HREF =
     "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css";
   var BONE = "znw-skel-bone";
-  var ZINTLE_CTA =
-    "linear-gradient(90deg,#FF4B7A,#FF5E4D,#FF8A3D)";
-  var BIFFLE_CTA = "linear-gradient(90deg,#7c3aed,#ec4899)";
   var WB_CTA = "linear-gradient(90deg,#EF68FF,#7E1AFC)";
 
   function bone(style) {
@@ -128,7 +125,7 @@
       ".znw-skel-bone{background-image:linear-gradient(90deg,var(--znw-skel-a,rgba(255,255,255,.1)) 0%,var(--znw-skel-b,rgba(255,255,255,.22)) 50%,var(--znw-skel-a,rgba(255,255,255,.1)) 100%);background-size:200% 100%;animation:znw-skel 1.15s ease-in-out infinite}" +
       "html.znw-coins-webview,html.znw-coins-webview body,html.znw-coins-webview body.font-sans{background:#000d26;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important}" +
       "html.znw-quick-recharge,html.znw-quick-recharge body,html.znw-quick-recharge body.font-sans{background:#011735!important}" +
-      'html.znw-coins-webview[data-org="biffle"],html.znw-coins-webview[data-org="biffle"] body{background:#f5f5f5;--znw-skel-a:rgba(0,0,0,.06);--znw-skel-b:rgba(0,0,0,.12)}' +
+      'html.znw-coins-webview[data-org="biffle"],html.znw-coins-webview[data-org="biffle"] body{background:#fff;--znw-skel-a:rgba(0,0,0,.06);--znw-skel-b:rgba(0,0,0,.12)}' +
       "html.znw-welcome-webview,html.znw-welcome-webview body,html.znw-welcome-webview body.font-sans{background:#fff;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important;--znw-skel-a:rgba(0,0,0,.06);--znw-skel-b:rgba(0,0,0,.12)}" +
       "html.znw-subs-webview,html.znw-subs-webview body,html.znw-subs-webview body.font-sans{background:#000;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important}" +
       "html.znw-campaign-lock,html.znw-campaign-lock body,html.znw-campaign-lock body.font-sans{height:100%;max-height:100dvh;overflow:hidden;overscroll-behavior:none;background:#fff}" +
@@ -186,24 +183,36 @@
           };
           document.head.appendChild(fontCss);
         }
-        if (token) {
-          try {
-            window.__ZNW_WALLET = {
-              organisationId: org,
-              hasAuth: true,
-              promise: fetch(
-                HOST + "/api/v1/user_center/details/get-wallet-balance/",
-                {
-                  headers: {
-                    Authorization: "Bearer " + token,
-                    "X-Organisation-ID": org,
-                  },
+      }
+      if (boot.biffle) {
+        var biffleTrial = document.createElement("link");
+        biffleTrial.rel = "preload";
+        biffleTrial.as = "image";
+        biffleTrial.href = "/coin-store/intro/coin-left.svg";
+        document.head.appendChild(biffleTrial);
+        var biffleTrialRight = document.createElement("link");
+        biffleTrialRight.rel = "preload";
+        biffleTrialRight.as = "image";
+        biffleTrialRight.href = "/coin-store/intro/coin-right.svg";
+        document.head.appendChild(biffleTrialRight);
+      }
+      if (token) {
+        try {
+          window.__ZNW_WALLET = {
+            organisationId: org,
+            hasAuth: true,
+            promise: fetch(
+              HOST + "/api/v1/user_center/details/get-wallet-balance/",
+              {
+                headers: {
+                  Authorization: "Bearer " + token,
+                  "X-Organisation-ID": org,
                 },
-              ),
-            };
-          } catch (e) {
-            /* invalid headers must not abort boot */
-          }
+              },
+            ),
+          };
+        } catch (e) {
+          /* invalid headers must not abort boot */
         }
       }
     }
@@ -362,99 +371,19 @@
     }
   }
 
-  function zintleOfferHtml() {
-    return (
-      '<div style="border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#FF5A3C,#FF4D5E,#FF7A52);padding:16px">' +
-      bone(
-        "height:14px;width:112px;border-radius:6px;background:rgba(255,255,255,.25)",
-      ) +
-      '<div style="margin-top:10px;height:36px;width:148px;border-radius:999px;background:#fff"></div>' +
-      '<div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;border-radius:16px;background:rgba(0,0,0,.2);padding:14px 16px"><div style="display:flex;gap:10px;align-items:center">' +
-      bone(
-        "height:28px;width:28px;border-radius:99px;background:rgba(255,255,255,.25)",
-      ) +
-      bone(
-        "height:24px;width:64px;border-radius:6px;background:rgba(255,255,255,.3)",
-      ) +
-      "</div>" +
-      bone(
-        "height:24px;width:56px;border-radius:6px;background:rgba(255,255,255,.3)",
-      ) +
-      "</div></div>"
-    );
+  function biffleBannerHtml() {
+    return '<div style="height:81px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
   }
 
-  function biffleOfferHtml() {
+  function bifflePackRowHtml(bg, pill) {
     return (
-      '<div style="border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#BE185D,#DB2777,#F97316);padding:14px 14px 12px">' +
-      bone(
-        "height:14px;width:112px;border-radius:6px;background:rgba(255,255,255,.25)",
-      ) +
-      '<div style="margin:10px 0;height:32px;width:148px;border-radius:8px;background:#fff"></div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;border-radius:16px;background:rgba(0,0,0,.15);padding:10px 16px"><div style="display:flex;gap:8px;align-items:center">' +
-      bone(
-        "height:28px;width:28px;border-radius:99px;background:rgba(255,255,255,.25)",
-      ) +
-      bone(
-        "height:22px;width:64px;border-radius:6px;background:rgba(255,255,255,.3)",
-      ) +
-      "</div>" +
-      bone(
-        "height:22px;width:56px;border-radius:6px;background:rgba(255,255,255,.3)",
-      ) +
-      "</div></div>"
-    );
-  }
-
-  function packRowHtml(biffle) {
-    if (biffle) {
-      return (
-        '<div style="display:flex;justify-content:space-between;align-items:center;border-radius:16px;background:#FFF8F0;padding:16px"><div style="display:flex;gap:8px;align-items:center">' +
-        bone("height:24px;width:24px;border-radius:99px") +
-        bone("height:18px;width:56px;border-radius:6px") +
-        "</div>" +
-        bone("height:32px;width:72px;border-radius:8px") +
-        "</div>"
-      );
-    }
-    return (
-      '<div style="display:flex;justify-content:space-between;align-items:center;border-radius:16px;background:#0f1f3d;padding:16px"><div style="display:flex;gap:8px;align-items:center">' +
-      bone("height:24px;width:24px;border-radius:99px") +
-      bone("height:18px;width:56px;border-radius:6px") +
-      "</div>" +
-      bone("height:18px;width:48px;border-radius:6px") +
-      "</div>"
-    );
-  }
-
-  function micropackTileHtml(biffle) {
-    if (biffle) {
-      return (
-        '<div style="display:flex;flex-direction:column;align-items:center;border-radius:16px;background:#F3F4F6;padding:16px 12px">' +
-        bone("height:24px;width:24px;border-radius:99px") +
-        bone("height:16px;width:48px;border-radius:6px;margin-top:8px") +
-        bone("height:36px;width:100%;border-radius:12px;margin-top:12px") +
-        "</div>"
-      );
-    }
-    return (
-      '<div style="display:flex;flex-direction:column;border-radius:16px;background:#1e293b;padding:14px 12px">' +
-      bone("height:20px;width:20px;border-radius:99px") +
-      bone("height:16px;width:40px;border-radius:6px;margin-top:8px") +
-      bone("height:16px;width:48px;border-radius:6px;margin-top:12px") +
-      "</div>"
-    );
-  }
-
-  function ctaButtonHtml(label, gradient, extra) {
-    return (
-      '<button type="button" disabled style="width:100%;border:0;border-radius:999px;background:' +
-      gradient +
-      ";opacity:.4;color:#fff;font-weight:700;" +
-      (extra || "height:56px") +
-      '">' +
-      label +
-      "</button>"
+      '<div style="display:flex;align-items:center;justify-content:space-between;height:64px;border-radius:16px;background:' +
+      bg +
+      ';padding:0 16px">' +
+      bone("height:22px;width:88px;border-radius:8px") +
+      '<div style="height:32px;width:72px;border-radius:999px;background:' +
+      pill +
+      '"></div></div>'
     );
   }
 
@@ -462,28 +391,25 @@
     opts = opts || {};
     var biffle = !!opts.biffle;
     var qr = !!opts.qr;
-    var offer = biffle ? biffleOfferHtml() : zintleOfferHtml();
-    var row = packRowHtml(biffle);
-    var tile = micropackTileHtml(biffle);
-    var cta = biffle ? "Pay" : qr ? "Continue Call" : "Recharge Now";
-    var btnBg = biffle ? BIFFLE_CTA : ZINTLE_CTA;
-    var tiles = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:' +
-      (biffle ? "12px" : "10px") +
-      ';margin-top:' +
-      (biffle ? "12px" : "10px") +
-      '">' +
-      repeat(4, tile) +
-      "</div>";
     if (qr && biffle) {
+      var cream = bifflePackRowHtml("#FFF6F1", "#4C1D6B");
       return (
-        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="position:fixed;inset:0;display:flex;align-items:flex-end;background:rgba(0,0,0,.2)">' +
-        '<div style="width:100%;background:#fff;padding:20px 20px 24px;border-radius:20px 20px 0 0">' +
-        bone("height:20px;width:220px;border-radius:6px;margin-bottom:20px") +
-        offer +
-        tiles +
-        '<div style="margin-top:16px">' +
-        ctaButtonHtml(cta, btnBg, "height:52px") +
-        "</div></div></div>"
+        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="min-height:100dvh;background:#fff;padding:55px 20px 24px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center">' +
+        bone("height:22px;width:148px;border-radius:6px") +
+        bone("height:24px;width:72px;border-radius:99px") +
+        "</div>" +
+        biffleBannerHtml() +
+        bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
+        bifflePackRowHtml("#E7F6EC", "#22C55E") +
+        bone("height:16px;width:130px;border-radius:6px;margin:24px 0 12px") +
+        cream +
+        '<div style="height:12px"></div>' +
+        cream +
+        '<div style="height:12px"></div>' +
+        cream +
+        bone("height:16px;width:140px;border-radius:6px;margin:28px auto 0") +
+        "</div>"
       );
     }
     if (qr) {
@@ -531,40 +457,31 @@
         "</div></div></div>"
       );
     }
-    var bg = "#F5F5F5";
-    var barBg = "rgba(255,255,255,.95)";
-    var sectionLabel = "background:rgba(0,0,0,.08)";
     var gap = '<div style="height:12px"></div>';
+    var creamRow = bifflePackRowHtml("#FFF6F1", "#4C1D6B");
+    var topRow = bifflePackRowHtml("#F4F1EC", "#E6E1D8");
     return (
-      '<div role="status" aria-live="polite" aria-label="Loading coin store">' +
-      '<div style="min-height:100dvh;background:' +
-      bg +
-      ';padding:16px 16px 140px">' +
-      offer +
-      bone(
-        "height:16px;width:140px;border-radius:6px;margin:24px 0 12px;" +
-          sectionLabel,
-      ) +
-      row +
-      gap +
-      row +
-      gap +
-      row +
-      bone(
-        "height:16px;width:96px;border-radius:6px;margin:24px 0 12px;" +
-          sectionLabel,
-      ) +
-      row +
-      gap +
-      row +
-      gap +
-      row +
+      '<div role="status" aria-live="polite" aria-label="Loading coin store" style="min-height:100dvh;background:#fff;padding:16px 16px 32px">' +
+      '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px">' +
+      bone("height:36px;width:36px;border-radius:99px") +
+      bone("height:28px;width:28px;border-radius:6px") +
       "</div>" +
-      '<div style="position:fixed;left:0;right:0;bottom:0;padding:16px;background:' +
-      barBg +
-      '">' +
-      ctaButtonHtml(cta, btnBg, "height:56px") +
-      "</div></div>"
+      biffleBannerHtml() +
+      bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
+      bifflePackRowHtml("#E7F6EC", "#22C55E") +
+      bone("height:16px;width:130px;border-radius:6px;margin:24px 0 12px") +
+      creamRow +
+      gap +
+      creamRow +
+      gap +
+      creamRow +
+      bone("height:16px;width:90px;border-radius:6px;margin:24px 0 12px") +
+      topRow +
+      gap +
+      topRow +
+      gap +
+      topRow +
+      "</div>"
     );
   }
 

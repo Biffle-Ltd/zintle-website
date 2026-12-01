@@ -239,7 +239,7 @@ export function omitWeeklyPlanMatchingTrial(
  * Hide the card and drop a trial-only mandate id until a fresh response confirms it.
  * Weekly cards that share the id stay, at their listed price.
  */
-export function withholdUnconfirmedTrial(plans: PlansWithTrial): PlansWithTrial {
+export function withholdUnconfirmedTrial<T extends PlansWithTrial>(plans: T): T {
   const trialId = plans.freeTrialOffer.planId;
   const offerWasEligible = plans.freeTrialOffer.eligible && trialId != null;
   const weeklyIds = new Set(

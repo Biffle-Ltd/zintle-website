@@ -19,6 +19,8 @@ import {
 export type CoinStoreSubscriptionPlans = {
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
+  /** Every plan from subscription-packs, highest price first. */
+  plans: SubscriptionPlan[];
   subscriptionPlanIds: number[];
   showInCoinstore: boolean;
   showInQuickCoinstore: boolean;
@@ -58,6 +60,18 @@ function cachedPlansFromStorage(
   const basicWeeklyPlan = cached.basicWeeklyPlan
     ? normalizeSubscriptionPlan(cached.basicWeeklyPlan)
     : null;
+  const cachedPlans = (cached as { plans?: unknown }).plans;
+  const plans = Array.isArray(cachedPlans)
+    ? subscriptionPlansForStore(
+        cachedPlans
+          .map(normalizeSubscriptionPlan)
+          .filter((plan): plan is SubscriptionPlan => plan != null),
+      )
+    : subscriptionPlansForStore(
+        [featuredWeeklyPlan, basicWeeklyPlan].filter(
+          (plan): plan is SubscriptionPlan => plan != null,
+        ),
+      );
   const flags = parseTrialSurfaceFlags(cached);
   const freeTrialOffer = parseFreeTrialOffer(cached.freeTrialOffer);
   const ids = withTrialMandatePlanId(
@@ -79,6 +93,7 @@ function cachedPlansFromStorage(
   return {
     featuredWeeklyPlan,
     basicWeeklyPlan,
+    plans,
     subscriptionPlanIds: ids,
     ...flags,
     freeTrialOffer,
@@ -102,6 +117,7 @@ export function readCachedSubscriptionPlans(
 export const EMPTY_COIN_STORE_PLANS: CoinStoreSubscriptionPlans = {
   featuredWeeklyPlan: null,
   basicWeeklyPlan: null,
+  plans: [],
   subscriptionPlanIds: [],
   showInCoinstore: false,
   showInQuickCoinstore: false,
@@ -154,6 +170,20 @@ function normalizeSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   };
 }
 
+function subscriptionPlansForStore(
+  plans: SubscriptionPlan[],
+): SubscriptionPlan[] {
+  const seen = new Set<number>();
+  return [...plans]
+    .filter((plan) => Number.isFinite(plan.price))
+    .sort((a, b) => b.price - a.price || a.id - b.id)
+    .filter((plan) => {
+      if (seen.has(plan.id)) return false;
+      seen.add(plan.id);
+      return true;
+    });
+}
+
 function partitionCoinStoreSubscriptionPlans(
   plans: SubscriptionPlan[],
 ): Pick<CoinStoreSubscriptionPlans, "featuredWeeklyPlan" | "basicWeeklyPlan"> {
@@ -168,9 +198,11 @@ function plansFromPayload(
   json: SubscriptionPacksApiResponse,
 ): CoinStoreSubscriptionPlans {
   const rawPlans: unknown[] = json?.data?.plans ?? [];
-  const plans = rawPlans
-    .map(normalizeSubscriptionPlan)
-    .filter((plan): plan is SubscriptionPlan => plan != null);
+  const plans = subscriptionPlansForStore(
+    rawPlans
+      .map(normalizeSubscriptionPlan)
+      .filter((plan): plan is SubscriptionPlan => plan != null),
+  );
   const { featuredWeeklyPlan, basicWeeklyPlan } =
     partitionCoinStoreSubscriptionPlans(plans);
   const data = json?.data;
@@ -182,6 +214,7 @@ function plansFromPayload(
   return {
     featuredWeeklyPlan,
     basicWeeklyPlan,
+    plans,
     subscriptionPlanIds: withTrialMandatePlanId(
       plans.map((plan) => plan.id),
       flags.showInCoinstore,

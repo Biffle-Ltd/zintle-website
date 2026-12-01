@@ -277,14 +277,25 @@ export function WebCallQuickRechargeOverlay({
           </div>
         ) : (
           <QuickRechargePopupBiffle
-            packs={packs}
+            layout="sheet"
+            packs={showAllPacks ? catalog : packs}
+            offerLimit={showAllPacks ? null : 3}
+            onMorePlans={showAllPacks ? undefined : openMorePacks}
             selectedPackageId={selected?.id ?? null}
             onPackSelect={(pkg) => {
               if (payingRef.current) return;
               selectedRef.current = pkg;
               setSelected(pkg);
             }}
-            onContinue={() => void pay(selectedRef.current ?? undefined)}
+            onContinue={(pkg) => {
+              const clicked =
+                pkg != null && typeof pkg.id === "number" ? pkg : undefined;
+              if (clicked) {
+                selectedRef.current = clicked;
+                setSelected(clicked);
+              }
+              void pay(clicked ?? selectedRef.current ?? undefined);
+            }}
             isMember={false}
             featuredWeeklyPlan={null}
             basicWeeklyPlan={null}
@@ -292,7 +303,11 @@ export function WebCallQuickRechargeOverlay({
             callContext={callContext}
             surface="in_call_coin_popup"
             headerPack={headerPack}
+            coinBalance={walletBalance}
             paymentInProgress={paying}
+            pendingPurchase={
+              pendingPackId != null ? { id: pendingPackId } : null
+            }
           />
         )}
       </div>

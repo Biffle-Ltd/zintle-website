@@ -2131,7 +2131,7 @@ const CoinsPage = ({
   const displayedPacks = useMemo(() => {
     if (!quickRecharge) return coinPacks;
     const micropacks = coinPacks.filter((p) => p.is_micropack);
-    if (isBiffle) return micropacks;
+    if (isBiffle) return coinPacks;
     // Zintle's Most Purchased card is the recommended ₹99 pack. It is not a micropack.
     const recommended = coinPacks.find(
       (pack) => !pack.is_micropack && /recommend/i.test(pack.name ?? ""),
@@ -2178,7 +2178,7 @@ const CoinsPage = ({
   });
 
   useEffect(() => {
-    if (!token || isBiffle) return;
+    if (!token) return;
     let cancelled = false;
     void fetchWalletBalance({
       organisationId,
@@ -2189,7 +2189,7 @@ const CoinsPage = ({
     return () => {
       cancelled = true;
     };
-  }, [token, organisationId, isBiffle]);
+  }, [token, organisationId]);
 
   const [membershipSeed] = useState(() =>
     seedCoinStoreMembership(token, organisationId, location.search),
@@ -2623,6 +2623,7 @@ const CoinsPage = ({
             isMember,
             featuredWeeklyPlan,
             basicWeeklyPlan,
+            subscriptionPlans: plansForSurface.plans,
             timerPack,
             micropacks: displayedPacks,
             freeTrialPack,
@@ -2639,6 +2640,7 @@ const CoinsPage = ({
         isMember,
         featuredWeeklyPlan,
         basicWeeklyPlan,
+        subscriptionPlans: plansForSurface.plans,
         timerPack,
         exclusiveDeals,
         topPlans,
@@ -2660,6 +2662,7 @@ const CoinsPage = ({
     isMember,
     featuredWeeklyPlan,
     basicWeeklyPlan,
+    plansForSurface.plans,
     timerPack,
     displayedPacks,
     zintleQuickRechargePacks,
@@ -3195,8 +3198,12 @@ const CoinsPage = ({
     }
 
     // Subscription plans from the plans API use mandate flow
+    // A catalog coin can share a numeric id with the intro plan. product_id
+    // is only set on coin-pack rows, so that tap stays a coin purchase.
+    const catalogCoin =
+      typeof target.product_id === "string" && target.product_id.trim() !== "";
     const isSubscriptionPlan =
-      !isMember && subscriptionPlanIds.includes(target.id);
+      !isMember && !catalogCoin && subscriptionPlanIds.includes(target.id);
     console.log(
       "[CoinStore] isSubscriptionPlan:",
       isSubscriptionPlan,
@@ -3389,7 +3396,7 @@ const CoinsPage = ({
     }
   };
 
-  if (openedCoinHistory && !isBiffle) {
+  if (openedCoinHistory) {
     return (
       <CoinHistory
         onBack={() => setOpenedCoinHistory(false)}
@@ -3431,19 +3438,25 @@ const CoinsPage = ({
           }
         >
           <QuickRechargePopupBiffle
+            layout="page"
             packs={displayedPacks}
             selectedPackageId={selectedPackage?.id ?? null}
             onPackSelect={handlePackSelect}
             onContinue={handleMobileRecharge}
+            onMorePlans={openFullCoinStore}
             isMember={isMember}
             featuredWeeklyPlan={featuredWeeklyPlan}
             basicWeeklyPlan={basicWeeklyPlan}
+            subscriptionPlans={plansForSurface.plans}
             freeTrial={freeTrial}
             timerPack={timerPack}
+            offerLimit={null}
             callContext={quickRechargeCallContext}
             surface={quickRechargeSurface}
             headerPack={quickRechargeHeaderPack}
+            coinBalance={coinBalance}
             paymentInProgress={isPaymentInProgress}
+            pendingPurchase={pendingPurchase}
           />
         </Suspense>
       </div>
@@ -3466,11 +3479,17 @@ const CoinsPage = ({
 
   return (
     <div
-      className={`md:min-h-screen md:pb-8 ${isBiffle ? "bg-[#F5F5F5]" : "bg-brand-bg"}`}
+      className={`md:min-h-screen md:pb-8 ${isBiffle ? "bg-white" : "bg-brand-bg"}`}
     >
       {isBiffle ? (
         <Suspense fallback={<CoinStoreSkeleton isBiffle />}>
-          <CoinStoreMobileBiffle {...coinStoreMobileProps} />
+          <CoinStoreMobileBiffle
+            {...coinStoreMobileProps}
+            subscriptionPlans={plansForSurface.plans}
+            coinBalance={coinBalance}
+            onOpenCoinHistory={openCoinHistory}
+            pendingPurchase={pendingPurchase}
+          />
         </Suspense>
       ) : (
         <CoinStoreMobile

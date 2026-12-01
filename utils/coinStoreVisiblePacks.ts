@@ -124,13 +124,37 @@ export function enrichStorePackWithWeeklyPlan(
   return pack;
 }
 
-function filterDuplicateBasicWeeklyPrice(
-  packs: CoinStorePack[],
-  isMember: boolean,
-  basicWeeklyPlan: SubscriptionPlan | null,
+function weeklyPlansForStore(options: {
+  isMember: boolean;
+  featuredWeeklyPlan: SubscriptionPlan | null;
+  basicWeeklyPlan: SubscriptionPlan | null;
+  subscriptionPlans?: SubscriptionPlan[] | null;
+}): SubscriptionPlan[] {
+  if (options.isMember) return [];
+  const source =
+    options.subscriptionPlans && options.subscriptionPlans.length > 0
+      ? options.subscriptionPlans
+      : [options.featuredWeeklyPlan, options.basicWeeklyPlan];
+  const seen = new Set<number>();
+  return source.flatMap((plan) => {
+    if (plan == null || !Number.isFinite(Number(plan.price))) return [];
+    if (seen.has(plan.id)) return [];
+    seen.add(plan.id);
+    return [plan];
+  });
+}
+
+function uniqueCoinPacks(
+  packs: Array<CoinStorePack | null | undefined>,
 ): CoinStorePack[] {
-  if (isMember || !basicWeeklyPlan) return packs;
-  return packs.filter((p) => p.price !== basicWeeklyPlan.price);
+  const seen = new Set<number>();
+  const rows: CoinStorePack[] = [];
+  for (const pack of packs) {
+    if (pack == null || seen.has(pack.id)) continue;
+    seen.add(pack.id);
+    rows.push(pack);
+  }
+  return rows;
 }
 
 /** Full coin store cards in on-screen order, including weekly plans for non-members. */
@@ -138,41 +162,26 @@ export function getVisibleCoinStorePacks(options: {
   isMember: boolean;
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
+  subscriptionPlans?: SubscriptionPlan[] | null;
   timerPack: CoinStorePack | null;
   exclusiveDeals: CoinStorePack[];
   topPlans: CoinStorePack[];
   freeTrialPack?: CoinStorePack | null;
 }): CoinStorePack[] {
-  const {
-    isMember,
-    featuredWeeklyPlan,
-    basicWeeklyPlan,
-    timerPack,
-    exclusiveDeals,
-    topPlans,
-    freeTrialPack,
-  } = options;
   const packs: CoinStorePack[] = [];
-
-  if (!isMember && freeTrialPack) {
-    packs.push(freeTrialPack);
+  if (!options.isMember && options.freeTrialPack) {
+    packs.push(options.freeTrialPack);
   }
-  if (!isMember && featuredWeeklyPlan) {
-    packs.push(weeklyPlanToStorePack(featuredWeeklyPlan));
-  } else if (isMember && timerPack) {
-    packs.push(timerPack);
-  }
-  if (!isMember && basicWeeklyPlan) {
-    packs.push(weeklyPlanToStorePack(basicWeeklyPlan));
+  for (const plan of weeklyPlansForStore(options)) {
+    packs.push(weeklyPlanToStorePack(plan));
   }
   packs.push(
-    ...filterDuplicateBasicWeeklyPrice(
-      exclusiveDeals,
-      isMember,
-      basicWeeklyPlan,
-    ),
+    ...uniqueCoinPacks([
+      options.timerPack,
+      ...options.exclusiveDeals,
+      ...options.topPlans,
+    ]),
   );
-  packs.push(...topPlans);
   return packs;
 }
 
@@ -181,39 +190,19 @@ export function getVisibleQuickRechargePacks(options: {
   isMember: boolean;
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
+  subscriptionPlans?: SubscriptionPlan[] | null;
   timerPack: CoinStorePack | null;
   micropacks: CoinStorePack[];
   freeTrialPack?: CoinStorePack | null;
 }): CoinStorePack[] {
-  const {
-    isMember,
-    featuredWeeklyPlan,
-    basicWeeklyPlan,
-    timerPack,
-    micropacks,
-    freeTrialPack,
-  } = options;
   const packs: CoinStorePack[] = [];
-
-  if (!isMember && freeTrialPack) {
-    packs.push(freeTrialPack);
+  if (!options.isMember && options.freeTrialPack) {
+    packs.push(options.freeTrialPack);
   }
-  if (!isMember && featuredWeeklyPlan) {
-    packs.push(weeklyPlanToStorePack(featuredWeeklyPlan));
+  for (const plan of weeklyPlansForStore(options)) {
+    packs.push(weeklyPlanToStorePack(plan));
   }
-  if (isMember && timerPack) {
-    packs.push(timerPack);
-  }
-  if (!isMember && basicWeeklyPlan) {
-    packs.push(weeklyPlanToStorePack(basicWeeklyPlan));
-  }
-
-  let grid = micropacks;
-  if (isMember && timerPack) {
-    grid = grid.filter((p) => p.id !== timerPack.id);
-  }
-  grid = filterDuplicateBasicWeeklyPrice(grid, isMember, basicWeeklyPlan);
-  packs.push(...grid);
+  packs.push(...uniqueCoinPacks([options.timerPack, ...options.micropacks]));
   return packs;
 }
 

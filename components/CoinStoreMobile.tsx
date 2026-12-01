@@ -7,6 +7,8 @@ import {
 import { uniqueWeeklyPlans, weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
 import { freeTrialThenLabel, freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
 import {
+  BIFFLE_INTRO_COIN_LEFT_SRC,
+  BIFFLE_INTRO_COIN_RIGHT_SRC,
   ZINTLE_BALANCE_COIN_SRC,
   ZINTLE_TRIAL_BANNER_SRC,
 } from "../utils/coinStoreAssets";
@@ -66,6 +68,12 @@ function formatRupee(amount: number): string {
   const n = Number(amount);
   if (!Number.isFinite(n)) return "₹0";
   return Number.isInteger(n) ? `₹${n}` : `₹${n.toFixed(2)}`;
+}
+
+function rupeeBody(amount: number): string {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "0";
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
 function formatCoins(n: number): string {
@@ -279,6 +287,50 @@ function PackRow({
   );
 }
 
+function IntroThenLine({ trial }: { trial: VisibleFreeTrial }) {
+  const price =
+    trial.recurringPrice != null ? rupeeBody(trial.recurringPrice) : null;
+  const unit =
+    trial.planDuration === 7
+      ? "week"
+      : trial.planDuration === 30 || trial.planDuration === 31
+        ? "month"
+        : null;
+  const after =
+    trial.freePlanDuration > 0
+      ? ` after ${trial.freePlanDuration} ${trial.freePlanDuration === 1 ? "day" : "days"}`
+      : "";
+  return (
+    <span className="whitespace-nowrap text-[12px] font-medium leading-none">
+      {price && unit ? (
+        <>
+          Then ₹<span className="font-bold">{price}</span>
+          {` per ${unit}${after}`}
+        </>
+      ) : (
+        introThenCopy(trial)
+      )}
+    </span>
+  );
+}
+
+function introThenCopy(trial: VisibleFreeTrial): string {
+  const price =
+    trial.recurringPrice != null ? formatRupee(trial.recurringPrice) : null;
+  const unit =
+    trial.planDuration === 7
+      ? "week"
+      : trial.planDuration === 30 || trial.planDuration === 31
+        ? "month"
+        : null;
+  const after =
+    trial.freePlanDuration > 0
+      ? ` after ${trial.freePlanDuration} ${trial.freePlanDuration === 1 ? "day" : "days"}`
+      : "";
+  if (price && unit) return `Then ${price} per ${unit}${after}`;
+  return freeTrialThenLabel(trial);
+}
+
 export function TrialBanner({
   trial,
   disabled,
@@ -293,10 +345,71 @@ export function TrialBanner({
   const clock = useDayCountdown();
   const coins = trial.trialCoins;
   const price = formatRupee(trial.trialAmount);
+  // Intro offers sell the first period at intro_price. The headline names
+  // that weekly pack and strikes the regular price beside the deal price.
+  const intro = trial.introPrice != null;
+  const packLabel = intro ? "Weekly Pack" : "Trail Pack";
   const titleStart =
     coins != null && coins > 0
-      ? `Trail Pack - ${formatCoins(coins)} Coins for `
-      : "Trail Pack for ";
+      ? `${packLabel} - ${formatCoins(coins)} Coins for `
+      : `${packLabel} for `;
+  const countdown = `${clock.hours} H : ${clock.minutes} M`;
+
+  if (intro) {
+    const deal = rupeeBody(trial.trialAmount);
+    const struck =
+      trial.compareAtPrice != null ? formatRupee(trial.compareAtPrice) : null;
+    return (
+      <PressableCard
+        onClick={onBuy}
+        disabled={disabled}
+        busyLabel={busyLabel}
+        className="relative flex h-[81px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] font-figtree text-white"
+      >
+        <img
+          src={BIFFLE_INTRO_COIN_LEFT_SRC}
+          alt=""
+          width={78}
+          height={79}
+          draggable={false}
+          className="pointer-events-none absolute bottom-0 left-0 h-[79px] w-[78px]"
+        />
+        <img
+          src={BIFFLE_INTRO_COIN_RIGHT_SRC}
+          alt=""
+          width={78}
+          height={81}
+          draggable={false}
+          className="pointer-events-none absolute right-0 top-0 h-[81px] w-[78px]"
+        />
+        <span className="relative z-[1] flex flex-col items-center gap-[9px]">
+          <span className="flex flex-col items-center gap-1">
+            <span className="whitespace-nowrap text-[16px] font-semibold leading-none">
+              {coins != null && coins > 0 ? (
+                <>
+                  Weekly Pack -{" "}
+                  <span className="font-extrabold">{formatCoins(coins)}</span>
+                  {" Coins for ₹"}
+                </>
+              ) : (
+                "Weekly Pack for ₹"
+              )}
+              <span className="font-extrabold">{deal}</span>
+              {struck != null && (
+                <span className="ml-1 text-[11px] font-normal line-through decoration-1">
+                  {struck}
+                </span>
+              )}
+            </span>
+            <IntroThenLine trial={trial} />
+          </span>
+          <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide text-white">
+            {countdown}
+          </span>
+        </span>
+      </PressableCard>
+    );
+  }
 
   return (
     <PressableCard
@@ -319,14 +432,14 @@ export function TrialBanner({
         {titleStart}
         {price}
         {trial.compareAtPrice != null && (
-          <span className="line-through opacity-70">
+          <span className="line-through decoration-2 opacity-80">
             {" "}
             {formatRupee(trial.compareAtPrice)}
           </span>
         )}
       </span>
       <span className="relative z-[1] mt-1 block text-[12px] font-normal leading-[15px]">
-        {trial.compareAtPrice != null
+        {intro || trial.compareAtPrice != null
           ? freeTrialThenLabel(trial)
           : "A small token to get you started"}
       </span>

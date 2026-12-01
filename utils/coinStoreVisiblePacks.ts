@@ -50,8 +50,40 @@ export function uniqueWeeklyPlans(
     });
 }
 
+/** Coin-pack rows carry product_id. Subscription rows do not. */
+export function isCatalogCoinPack(pack: {
+  product_id?: string | null;
+}): boolean {
+  return typeof pack.product_id === "string" && pack.product_id.trim() !== "";
+}
+
+export type StorePendingPurchase = {
+  id: number;
+  productId?: string;
+};
+
+export function pendingPurchaseFromPack(pack: {
+  id: number;
+  product_id?: string | null;
+}): StorePendingPurchase {
+  const productId =
+    typeof pack.product_id === "string" ? pack.product_id.trim() : "";
+  return productId ? { id: pack.id, productId } : { id: pack.id };
+}
+
+/** Same row, not merely the same numeric id. Coin packs and plans reuse ids. */
+export function samePendingPurchase(
+  pending: StorePendingPurchase | null | undefined,
+  pack: { id: number; product_id?: string | null },
+): boolean {
+  if (pending == null || pending.id !== pack.id) return false;
+  const packProduct =
+    typeof pack.product_id === "string" ? pack.product_id.trim() : "";
+  return (pending.productId ?? "") === packProduct;
+}
+
 export function analyticsFlagsForStorePack(
-  pack: { id: number },
+  pack: { id: number; product_id?: string | null },
   featuredWeeklyPlan: SubscriptionPlan | null,
   basicWeeklyPlan: SubscriptionPlan | null,
   freeTrialPlanId?: number | null,
@@ -59,6 +91,7 @@ export function analyticsFlagsForStorePack(
   CoinPackForAnalytics,
   "is_subscription" | "is_limited_plan" | "is_free_trial"
 > {
+  if (isCatalogCoinPack(pack)) return {};
   if (freeTrialPlanId != null && pack.id === freeTrialPlanId) {
     return { is_subscription: true, is_free_trial: true };
   }
@@ -115,6 +148,7 @@ export function enrichStorePackWithWeeklyPlan(
   featuredWeeklyPlan: SubscriptionPlan | null,
   basicWeeklyPlan: SubscriptionPlan | null,
 ): CoinStorePack {
+  if (isCatalogCoinPack(pack)) return pack;
   if (featuredWeeklyPlan?.id === pack.id) {
     return weeklyPlanToStorePack(featuredWeeklyPlan);
   }

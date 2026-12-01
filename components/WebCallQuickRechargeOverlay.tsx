@@ -15,7 +15,10 @@ import {
   sendCoinCtaClicked,
   sendCoinPackSelected,
 } from "../utils/pixelEvents";
-import { toCoinPackForAnalytics } from "../utils/coinStoreVisiblePacks";
+import {
+  pendingPurchaseFromPack,
+  toCoinPackForAnalytics,
+} from "../utils/coinStoreVisiblePacks";
 import { getPaymentGatewayFromUrl } from "../utils/paymentGateway";
 import { retainLockUntilCheckoutSettles } from "../utils/paymentCheckoutIframeLoad";
 
@@ -59,7 +62,9 @@ export function WebCallQuickRechargeOverlay({
     price: number;
   } | null>(null);
   const [paying, setPaying] = useState(false);
-  const [pendingPackId, setPendingPackId] = useState<number | null>(null);
+  const [pendingPurchase, setPendingPurchase] = useState<ReturnType<
+    typeof pendingPurchaseFromPack
+  > | null>(null);
   const [loading, setLoading] = useState(true);
   const payingRef = useRef(false);
 
@@ -126,7 +131,7 @@ export function WebCallQuickRechargeOverlay({
   const stopPaying = () => {
     payingRef.current = false;
     setPaying(false);
-    setPendingPackId(null);
+    setPendingPurchase(null);
   };
 
   const pay = async (pkg?: CoinStorePack) => {
@@ -134,7 +139,7 @@ export function WebCallQuickRechargeOverlay({
     if (!target || payingRef.current) return;
     payingRef.current = true;
     setPaying(true);
-    setPendingPackId(target.id);
+    setPendingPurchase(pendingPurchaseFromPack(target));
     const handoff = retainLockUntilCheckoutSettles(
       getPaymentGatewayFromUrl() === "PhonePe" ? "phonepe" : "easebuzz",
       stopPaying,
@@ -213,10 +218,7 @@ export function WebCallQuickRechargeOverlay({
     surface: "in_call_coin_popup" as const,
     headerPack,
     paymentInProgress: paying,
-    pendingPurchase:
-      pendingPackId != null
-        ? { id: pendingPackId }
-        : null,
+    pendingPurchase,
   };
 
   if (!isBiffle) {
@@ -305,9 +307,7 @@ export function WebCallQuickRechargeOverlay({
             headerPack={headerPack}
             coinBalance={walletBalance}
             paymentInProgress={paying}
-            pendingPurchase={
-              pendingPackId != null ? { id: pendingPackId } : null
-            }
+            pendingPurchase={pendingPurchase}
           />
         )}
       </div>

@@ -12,6 +12,10 @@ export type FreeTrialOffer = {
   /** First paid period when there is no separate trial amount. */
   introPrice: number | null;
   recurringPrice: number | null;
+  /** Plan price when the offer is a paid plan rather than a penny-drop trial. */
+  listPrice: number | null;
+  /** False means the API refused a free trial, so the card must not say ₹2. */
+  freeTrialAllowed: boolean | null;
   currency: string | null;
   trialCoins: number | null;
   freePlanDuration: number | null;
@@ -31,6 +35,8 @@ export type VisibleFreeTrial = {
   trialCoins: number | null;
   freePlanDuration: number;
   planDuration: number;
+  /** Paid plan price, not a free-trial token. The title stays a weekly pack. */
+  pricedPlan: boolean;
 };
 
 export const HIDDEN_FREE_TRIAL_OFFER: FreeTrialOffer = {
@@ -40,6 +46,8 @@ export const HIDDEN_FREE_TRIAL_OFFER: FreeTrialOffer = {
   trialAmount: null,
   introPrice: null,
   recurringPrice: null,
+  listPrice: null,
+  freeTrialAllowed: null,
   currency: null,
   trialCoins: null,
   freePlanDuration: null,
@@ -103,7 +111,16 @@ export function parseFreeTrialOffer(raw: unknown): FreeTrialOffer {
     subscriptionId: parseText(offer.subscription_id ?? offer.subscriptionId),
     trialAmount: parseAmount(offer.trial_amount ?? offer.trialAmount),
     introPrice: parseAmount(offer.intro_price ?? offer.introPrice),
-    recurringPrice: parseAmount(offer.recurring_price ?? offer.recurringPrice),
+    recurringPrice: parseAmount(
+      offer.recurring_price ?? offer.recurringPrice ?? offer.price,
+    ),
+    listPrice: parseAmount(offer.price ?? offer.listPrice),
+    freeTrialAllowed:
+      offer.is_freetrial_allowed === true
+        ? true
+        : offer.is_freetrial_allowed === false
+          ? false
+          : null,
     currency: parseText(offer.currency),
     trialCoins: parseWhole(offer.trial_coins ?? offer.trialCoins),
     freePlanDuration: parseWhole(
@@ -154,13 +171,19 @@ export function withTrialMandatePlanId(
   return [...planIds, trialId];
 }
 
-/** Price on the trial card. A real trial amount wins. Otherwise the intro price, with the regular price struck through when it is higher. */
+/**
+ * Price on the trial card. A real trial amount wins. Otherwise the intro
+ * price, with the regular price struck through when it is higher. A plan the
+ * API says is not a free trial uses its own price. ₹2 is only the penny-drop
+ * fallback for a trial that omitted its amount.
+ */
 function trialCardPrice(offer: FreeTrialOffer): {
   pay: number;
   compareAtPrice: number | null;
-} {
+  pricedPlan: boolean;
+} | null {
   if (offer.trialAmount != null && offer.trialAmount > 0) {
-    return { pay: offer.trialAmount, compareAtPrice: null };
+    return { pay: offer.trialAmount, compareAtPrice: null, pricedPlan: false };
   }
   if (offer.introPrice != null && offer.introPrice > 0) {
     const regular = offer.recurringPrice;
@@ -168,9 +191,15 @@ function trialCardPrice(offer: FreeTrialOffer): {
       pay: offer.introPrice,
       compareAtPrice:
         regular != null && regular > offer.introPrice ? regular : null,
+      pricedPlan: false,
     };
   }
-  return { pay: PENNY_DROP_RUPEES, compareAtPrice: null };
+  if (offer.freeTrialAllowed === false) {
+    const pay = offer.listPrice ?? offer.recurringPrice;
+    if (pay == null || pay <= 0) return null;
+    return { pay, compareAtPrice: null, pricedPlan: true };
+  }
+  return { pay: PENNY_DROP_RUPEES, compareAtPrice: null, pricedPlan: false };
 }
 
 export function visibleFreeTrialCard(options: {
@@ -191,6 +220,7 @@ export function visibleFreeTrialCard(options: {
     return null;
   }
   const price = trialCardPrice(options.offer);
+  if (price == null) return null;
   return {
     planId: options.offer.planId,
     subscriptionId: options.offer.subscriptionId,
@@ -212,6 +242,7 @@ export function visibleFreeTrialCard(options: {
       options.offer.planDuration != null && options.offer.planDuration > 0
         ? options.offer.planDuration
         : 0,
+    pricedPlan: price.pricedPlan,
   };
 }
 
@@ -314,14 +345,18 @@ export function freeTrialToStorePack(trial: VisibleFreeTrial): CoinStorePack {
  * current selection is the weekly plan it replaces. A coin pack the user
  * (or an in-call default) already has stays put.
  */
-export function preferFreeTrialSelection<T extends { id: number }>(
+export function preferFreeTrialSelection<
+  T extends { id: number; product_id?: string | null },
+>(
   current: T | null,
   trialPack: T,
   weeklyPlanIds: Array<number | null | undefined>,
 ): T {
-  if (current == null || current.id === trialPack.id) {
-    return current ?? trialPack;
-  }
+  if (current == null) return trialPack;
+  const catalogCoin =
+    typeof current.product_id === "string" && current.product_id.trim() !== "";
+  if (catalogCoin) return current;
+  if (current.id === trialPack.id) return current;
   if (weeklyPlanIds.some((id) => id != null && id === current.id)) {
     return trialPack;
   }

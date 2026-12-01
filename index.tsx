@@ -159,6 +159,8 @@ import { creditedCoinCount, packCardFigures } from "./utils/coinStoreOffer";
 import {
   analyticsFlagsForStorePack,
   enrichStorePackWithWeeklyPlan,
+  isCatalogCoinPack,
+  pendingPurchaseFromPack,
   getVisibleCoinStorePacks,
   getVisibleQuickRechargePacks,
   getZintleQuickRechargeSheetPacks,
@@ -2204,9 +2206,9 @@ const CoinsPage = ({
     price: number;
   } | null>(null);
   const [isPaymentInProgress, setIsPaymentInProgress] = useState(false);
-  const [pendingPurchase, setPendingPurchase] = useState<{
-    id: number;
-  } | null>(null);
+  const [pendingPurchase, setPendingPurchase] = useState<ReturnType<
+    typeof pendingPurchaseFromPack
+  > | null>(null);
   const paymentInProgressRef = useRef(false);
   const paymentEpochRef = useRef(0);
   // One epoch cancels every poll on unmount. Each mandate keeps its own token
@@ -3052,7 +3054,12 @@ const CoinsPage = ({
 
   useEffect(() => {
     if (!selectedPackage?.id) return;
-    if (subscriptionPlanIds.includes(selectedPackage.id)) return;
+    if (
+      subscriptionPlanIds.includes(selectedPackage.id) &&
+      !isCatalogCoinPack(selectedPackage)
+    ) {
+      return;
+    }
     const packStillAvailable =
       displayedPacks.some((p) => p.id === selectedPackage.id) ||
       timerPack?.id === selectedPackage.id;
@@ -3071,7 +3078,9 @@ const CoinsPage = ({
     );
     setSelectedPackage(enriched);
     const resolvedIndex = visibleAnalyticsPacks.findIndex(
-      (p) => p.id === enriched.id,
+      (p) =>
+        p.id === enriched.id &&
+        (p.product_id ?? "") === (enriched.product_id ?? ""),
     );
     const flags = analyticsFlagsForStorePack(
       enriched,
@@ -3134,7 +3143,7 @@ const CoinsPage = ({
 
     const epoch = acquirePaymentLock();
     if (!epoch) return;
-    setPendingPurchase({ id: packageToUse.id });
+    setPendingPurchase(pendingPurchaseFromPack(packageToUse));
     const handoff = retainLockUntilCheckoutSettles(
       getPaymentGatewayFromUrl() === "PhonePe" ? "phonepe" : "easebuzz",
       () => releasePaymentLock(epoch),
@@ -3200,8 +3209,7 @@ const CoinsPage = ({
     // Subscription plans from the plans API use mandate flow
     // A catalog coin can share a numeric id with the intro plan. product_id
     // is only set on coin-pack rows, so that tap stays a coin purchase.
-    const catalogCoin =
-      typeof target.product_id === "string" && target.product_id.trim() !== "";
+    const catalogCoin = isCatalogCoinPack(target);
     const isSubscriptionPlan =
       !isMember && !catalogCoin && subscriptionPlanIds.includes(target.id);
     console.log(
@@ -3214,7 +3222,7 @@ const CoinsPage = ({
     if (isSubscriptionPlan) {
       const epoch = acquirePaymentLock();
       if (!epoch) return;
-      setPendingPurchase({ id: target.id });
+      setPendingPurchase(pendingPurchaseFromPack(target));
       const planId = target.id;
       const purchasingTrial = freeTrial?.planId === planId;
       void (async () => {
@@ -3228,7 +3236,7 @@ const CoinsPage = ({
             if (gate !== "open" || paymentEpochRef.current !== epoch) return;
           }
           if (paymentEpochRef.current !== epoch) return;
-          const launched = await handleSubscriptionMandateInit(planId);
+          const launched = await handleSubscriptionMandateInit(planId, target);
           window.clearTimeout(slowStart);
           if (paymentEpochRef.current !== epoch) return;
           // The mandate request can finish before Android shows the app
@@ -3247,35 +3255,32 @@ const CoinsPage = ({
 
   const handleSubscriptionMandateInit = async (
     planId: number,
+    pack?: CoinStorePack,
   ): Promise<boolean> => {
     if (!isLoggedIn) {
       setShowLogin(true);
       return false;
     }
+    const clicked = pack && pack.id === planId ? pack : null;
     const source =
-      freeTrial?.planId === planId
+      clicked ??
+      (freeTrial?.planId === planId
         ? freeTrialToStorePack(freeTrial)
-        : selectedPackage?.id === planId
-          ? enrichStorePackWithWeeklyPlan(
-              selectedPackage,
-              featuredWeeklyPlan,
-              basicWeeklyPlan,
-            )
-          : featuredWeeklyPlan?.id === planId
-            ? weeklyPlanToStorePack(featuredWeeklyPlan)
-            : basicWeeklyPlan?.id === planId
-              ? weeklyPlanToStorePack(basicWeeklyPlan)
-              : null;
-    const analyticsPack = source
-      ? toCoinPackForAnalytics(
+        : featuredWeeklyPlan?.id === planId
+          ? weeklyPlanToStorePack(featuredWeeklyPlan)
+          : basicWeeklyPlan?.id === planId
+            ? weeklyPlanToStorePack(basicWeeklyPlan)
+            : null);
+    const flags = source
+      ? analyticsFlagsForStorePack(
           source,
-          analyticsFlagsForStorePack(
-            source,
-            featuredWeeklyPlan,
-            basicWeeklyPlan,
-            freeTrial?.planId,
-          ),
+          featuredWeeklyPlan,
+          basicWeeklyPlan,
+          freeTrial?.planId,
         )
+      : null;
+    const analyticsPack = source
+      ? toCoinPackForAnalytics(source, { ...flags, is_subscription: true })
       : null;
     if (analyticsPack) {
       sendCoinPaymentInitiated(pixelContext, analyticsPack);
@@ -3488,6 +3493,9 @@ const CoinsPage = ({
             subscriptionPlans={plansForSurface.plans}
             coinBalance={coinBalance}
             onOpenCoinHistory={openCoinHistory}
+            onBack={
+              openedFullStore ? () => setOpenedFullStore(false) : undefined
+            }
             pendingPurchase={pendingPurchase}
           />
         </Suspense>

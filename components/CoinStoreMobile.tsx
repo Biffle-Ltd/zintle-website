@@ -348,7 +348,7 @@ export function TrialBanner({
   // Intro offers sell the first period at intro_price. The headline names
   // that weekly pack and strikes the regular price beside the deal price.
   const intro = trial.introPrice != null;
-  const packLabel = intro ? "Weekly Pack" : "Trail Pack";
+  const packLabel = intro || trial.pricedPlan ? "Weekly Pack" : "Trail Pack";
   const titleStart =
     coins != null && coins > 0
       ? `${packLabel} - ${formatCoins(coins)} Coins for `
@@ -439,7 +439,7 @@ export function TrialBanner({
         )}
       </span>
       <span className="relative z-[1] mt-1 block text-[12px] font-normal leading-[15px]">
-        {intro || trial.compareAtPrice != null
+        {intro || trial.compareAtPrice != null || trial.pricedPlan
           ? freeTrialThenLabel(trial)
           : "A small token to get you started"}
       </span>

@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CoinStorePack, SubscriptionPlan } from "../components/CoinStoreMobile";
 import {
+  analyticsFlagsForStorePack,
   comparePlanPrice,
+  enrichStorePackWithWeeklyPlan,
+  getVisibleCoinStorePacks,
   getZintleQuickRechargeSheetPacks,
   getZintleVisibleStorePacks,
+  samePendingPurchase,
 } from "./coinStoreVisiblePacks.ts";
 
 function pack(
@@ -200,6 +204,71 @@ describe("getZintleQuickRechargeSheetPacks", () => {
       rows.map((row) => row.id),
       [21, 50, 49],
     );
+  });
+});
+
+describe("catalog coins that share a plan id", () => {
+  const weekly = plan(8, 100);
+  const coin = pack({
+    id: 8,
+    coins: 90,
+    price: 29,
+    product_id: "coin_29",
+    is_micropack: true,
+  });
+
+  it("keeps the coin pack instead of rewriting it as the weekly plan", () => {
+    const enriched = enrichStorePackWithWeeklyPlan(coin, weekly, null);
+    assert.equal(enriched.product_id, "coin_29");
+    assert.equal(enriched.price, 29);
+    assert.equal(enriched.coins, 90);
+  });
+
+  it("does not mark the coin pack as a subscription", () => {
+    assert.deepEqual(analyticsFlagsForStorePack(coin, weekly, null, 8), {});
+    assert.deepEqual(
+      analyticsFlagsForStorePack(
+        pack({ id: 8, coins: 399, price: 100 }),
+        weekly,
+        null,
+        null,
+      ),
+      { is_subscription: true, is_limited_plan: true },
+    );
+  });
+
+  it("lists the weekly plan and the coin pack together", () => {
+    const rows = getVisibleCoinStorePacks({
+      isMember: false,
+      featuredWeeklyPlan: weekly,
+      basicWeeklyPlan: null,
+      subscriptionPlans: [weekly],
+      timerPack: null,
+      exclusiveDeals: [coin],
+      topPlans: [],
+    });
+    assert.deepEqual(
+      rows.map((row) => [row.id, row.product_id ?? "", row.price]),
+      [
+        [8, "", 100],
+        [8, "coin_29", 29],
+      ],
+    );
+  });
+
+  it("matches the pending row by product, not only by id", () => {
+    assert.equal(
+      samePendingPurchase({ id: 8, productId: "coin_29" }, coin),
+      true,
+    );
+    assert.equal(
+      samePendingPurchase({ id: 8, productId: "coin_29" }, {
+        id: 8,
+        product_id: undefined,
+      }),
+      false,
+    );
+    assert.equal(samePendingPurchase({ id: 8 }, { id: 8 }), true);
   });
 });
 

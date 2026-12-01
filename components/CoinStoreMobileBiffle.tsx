@@ -10,7 +10,11 @@ import {
   type CoinStorePack,
   type SubscriptionPlan,
 } from "./CoinStoreMobile";
-import { weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
+import {
+  samePendingPurchase,
+  weeklyPlanToStorePack,
+  type StorePendingPurchase,
+} from "../utils/coinStoreVisiblePacks";
 import {
   freeTrialToStorePack,
   type VisibleFreeTrial,
@@ -32,7 +36,9 @@ type CoinStoreMobileBiffleProps = {
   paymentInProgress?: boolean;
   coinBalance?: number | null;
   onOpenCoinHistory?: (source: "coin_balance" | "help") => void;
-  pendingPurchase?: { id: number } | null;
+  /** Set only after Quick Recharge opens this store. Direct visits stay headerless. */
+  onBack?: () => void;
+  pendingPurchase?: StorePendingPurchase | null;
 };
 
 export const CoinStoreMobileBiffle = ({
@@ -49,6 +55,7 @@ export const CoinStoreMobileBiffle = ({
   paymentInProgress = false,
   coinBalance = null,
   onOpenCoinHistory,
+  onBack,
   pendingPurchase = null,
 }: CoinStoreMobileBiffleProps) => {
   const weeklyPlans = useMemo(() => {
@@ -90,19 +97,22 @@ export const CoinStoreMobileBiffle = ({
     return list;
   }, [freeTrial, weeklyPlans, offers]);
 
-  const indexOf = (id: number) => {
-    const found = rows.findIndex((pack) => pack.id === id);
+  const indexOf = (pack: { id: number; product_id?: string | null }) => {
+    const productId = pack.product_id ?? "";
+    const found = rows.findIndex(
+      (row) => row.id === pack.id && (row.product_id ?? "") === productId,
+    );
     return found < 0 ? 0 : found;
   };
 
-  const busyLabelFor = (id: number) =>
-    pendingPurchase?.id === id ? "Loading" : null;
-  const rowDisabled = (id: number) =>
-    paymentInProgress && pendingPurchase?.id !== id;
+  const busyLabelFor = (pack: { id: number; product_id?: string | null }) =>
+    samePendingPurchase(pendingPurchase, pack) ? "Loading" : null;
+  const rowDisabled = (pack: { id: number; product_id?: string | null }) =>
+    paymentInProgress && !samePendingPurchase(pendingPurchase, pack);
 
   const buy = (pack: CoinStorePack) => {
     if (paymentInProgress) return;
-    onPackSelect(pack, indexOf(pack.id));
+    onPackSelect(pack, indexOf(pack));
     onRecharge(pack);
   };
 
@@ -115,6 +125,25 @@ export const CoinStoreMobileBiffle = ({
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-white md:hidden">
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={paymentInProgress}
+            className="mb-1 flex h-11 w-11 items-center justify-center text-[#1F2937] disabled:opacity-40"
+            aria-label="Back to quick recharge"
+          >
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
+              <path
+                d="M13.5 5.5L8 11l5.5 5.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        ) : null}
         {coinBalance != null ? (
           <button
             type="button"
@@ -139,8 +168,8 @@ export const CoinStoreMobileBiffle = ({
         {freeTrial && (
           <TrialBanner
             trial={freeTrial}
-            disabled={rowDisabled(freeTrial.planId)}
-            busyLabel={busyLabelFor(freeTrial.planId)}
+            disabled={rowDisabled({ id: freeTrial.planId })}
+            busyLabel={busyLabelFor({ id: freeTrial.planId })}
             onBuy={() => buy(freeTrialToStorePack(freeTrial))}
           />
         )}
@@ -155,8 +184,8 @@ export const CoinStoreMobileBiffle = ({
                   key={plan.id}
                   pack={pack}
                   tone="weekly"
-                  disabled={rowDisabled(pack.id)}
-                  busyLabel={busyLabelFor(pack.id)}
+                  disabled={rowDisabled(pack)}
+                  busyLabel={busyLabelFor(pack)}
                   onBuy={() => buy(pack)}
                 />
               );
@@ -172,8 +201,8 @@ export const CoinStoreMobileBiffle = ({
                 key={pack.id}
                 pack={pack}
                 tone="exclusive"
-                disabled={rowDisabled(pack.id)}
-                busyLabel={busyLabelFor(pack.id)}
+                disabled={rowDisabled(pack)}
+                busyLabel={busyLabelFor(pack)}
                 onBuy={() => buy(pack)}
               />
             ))}
@@ -188,8 +217,8 @@ export const CoinStoreMobileBiffle = ({
                 key={pack.id}
                 pack={pack}
                 tone="top"
-                disabled={rowDisabled(pack.id)}
-                busyLabel={busyLabelFor(pack.id)}
+                disabled={rowDisabled(pack)}
+                busyLabel={busyLabelFor(pack)}
                 onBuy={() => buy(pack)}
               />
             ))}

@@ -136,6 +136,48 @@ describe("trial surface", () => {
     );
   });
 
+  it("uses the plan price when a free trial is not allowed", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          eligible: true,
+          plan_id: 16,
+          subscription_id: "intro_weekly",
+          plan_name: "intro_weekly",
+          trial_amount: null,
+          is_freetrial_allowed: false,
+          price: "29.00",
+          recurring_price: "29.00",
+          currency: "INR",
+          trial_coins: 90,
+          plan_duration: 7,
+        }),
+      }),
+    });
+    assert.equal(resolved.freeTrial?.trialAmount, 29);
+    assert.equal(resolved.freeTrial?.introPrice, null);
+    assert.equal(resolved.freeTrial?.pricedPlan, true);
+    assert.equal(freeTrialToStorePack(resolved.freeTrial!).price, 29);
+  });
+
+  it("hides a non-trial offer that has no price", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans({
+        freeTrialOffer: parseFreeTrialOffer({
+          ...apiOffer,
+          trial_amount: null,
+          recurring_price: null,
+          is_freetrial_allowed: false,
+        }),
+      }),
+    });
+    assert.equal(resolved.freeTrial, null);
+  });
+
   it("uses the penny-drop price on the store pack", () => {
     const resolved = resolveCoinStoreTrialSurface({
       isMember: false,
@@ -343,12 +385,23 @@ describe("trial surface", () => {
   });
 
   it("replaces an empty or weekly selection and leaves a coin pack alone", () => {
-    const trial = { id: 7, price: 2 };
+    const trial: { id: number; price: number; product_id?: string } = {
+      id: 7,
+      price: 2,
+    };
     const weekly = { id: 10, price: 100 };
     const coins = { id: 22, price: 49 };
     assert.equal(preferFreeTrialSelection(null, trial, [10, 9]).id, 7);
     assert.equal(preferFreeTrialSelection(weekly, trial, [10, 9]).id, 7);
     assert.equal(preferFreeTrialSelection(coins, trial, [10, 9]).id, 22);
+    assert.equal(
+      preferFreeTrialSelection(
+        { id: 10, price: 29, product_id: "coin_29" },
+        trial,
+        [10, 9],
+      ).id,
+      10,
+    );
     assert.equal(preferFreeTrialSelection(trial, trial, [10, 9]), trial);
   });
 

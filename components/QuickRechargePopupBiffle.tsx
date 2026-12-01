@@ -11,7 +11,11 @@ import {
 } from "./CoinStoreMobile";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
-import { weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
+import {
+  samePendingPurchase,
+  weeklyPlanToStorePack,
+  type StorePendingPurchase,
+} from "../utils/coinStoreVisiblePacks";
 import {
   freeTrialToStorePack,
   type VisibleFreeTrial,
@@ -27,6 +31,7 @@ export type QuickRechargePack = {
   is_micropack?: boolean;
   bonus_coins?: number;
   bonus?: number;
+  product_id?: string;
 };
 
 type QuickRechargePopupBiffleProps = {
@@ -47,7 +52,7 @@ type QuickRechargePopupBiffleProps = {
   headerPack?: { coins: number; price: number } | null;
   coinBalance?: number | null;
   paymentInProgress?: boolean;
-  pendingPurchase?: { id: number } | null;
+  pendingPurchase?: StorePendingPurchase | null;
   onMorePlans?: () => void;
   /** Exclusive rows before See More Plans. Null shows every pack. */
   offerLimit?: number | null;
@@ -151,19 +156,22 @@ export const QuickRechargePopupBiffle = ({
     offerLimit,
   ]);
 
-  const indexOf = (id: number) => {
-    const found = sheet.ordered.findIndex((pack) => pack.id === id);
+  const indexOf = (pack: { id: number; product_id?: string | null }) => {
+    const productId = pack.product_id ?? "";
+    const found = sheet.ordered.findIndex(
+      (row) => row.id === pack.id && (row.product_id ?? "") === productId,
+    );
     return found < 0 ? 0 : found;
   };
 
-  const busyLabelFor = (id: number) =>
-    pendingPurchase?.id === id ? "Loading" : null;
-  const rowDisabled = (id: number) =>
-    paymentInProgress && pendingPurchase?.id !== id;
+  const busyLabelFor = (pack: { id: number; product_id?: string | null }) =>
+    samePendingPurchase(pendingPurchase, pack) ? "Loading" : null;
+  const rowDisabled = (pack: { id: number; product_id?: string | null }) =>
+    paymentInProgress && !samePendingPurchase(pendingPurchase, pack);
 
   const buy = (pack: QuickRechargePack) => {
     if (paymentInProgress) return;
-    onPackSelect(pack, indexOf(pack.id));
+    onPackSelect(pack, indexOf(pack));
     onContinue(pack);
   };
 
@@ -188,8 +196,8 @@ export const QuickRechargePopupBiffle = ({
       )}
 
       <header
-        className={`flex shrink-0 items-center justify-between gap-3 px-5 ${
-          page ? "pt-[55px] pb-2" : "pb-1 pt-4"
+        className={`flex shrink-0 items-center justify-between gap-3 ${
+          page ? "px-5 pt-[55px] pb-2" : "pb-1 pl-5 pr-14 pt-4"
         }`}
       >
         <h2 className="min-w-0 text-[20px] font-semibold leading-6 text-[#111827]">
@@ -208,8 +216,8 @@ export const QuickRechargePopupBiffle = ({
             {freeTrial && (
               <TrialBanner
                 trial={freeTrial}
-                disabled={rowDisabled(freeTrial.planId)}
-                busyLabel={busyLabelFor(freeTrial.planId)}
+                disabled={rowDisabled({ id: freeTrial.planId })}
+                busyLabel={busyLabelFor({ id: freeTrial.planId })}
                 onBuy={() => buy(freeTrialToStorePack(freeTrial))}
               />
             )}
@@ -224,8 +232,8 @@ export const QuickRechargePopupBiffle = ({
                       key={plan.id}
                       pack={pack}
                       tone="weekly"
-                      disabled={rowDisabled(pack.id)}
-                      busyLabel={busyLabelFor(pack.id)}
+                      disabled={rowDisabled(pack)}
+                      busyLabel={busyLabelFor(pack)}
                       onBuy={() => buy(pack)}
                     />
                   );
@@ -241,8 +249,8 @@ export const QuickRechargePopupBiffle = ({
                     key={pack.id}
                     pack={pack}
                     tone="exclusive"
-                    disabled={rowDisabled(pack.id)}
-                    busyLabel={busyLabelFor(pack.id)}
+                    disabled={rowDisabled(pack)}
+                    busyLabel={busyLabelFor(pack)}
                     onBuy={() => buy(pack)}
                   />
                 ))}
@@ -257,8 +265,8 @@ export const QuickRechargePopupBiffle = ({
                     key={pack.id}
                     pack={pack}
                     tone="top"
-                    disabled={rowDisabled(pack.id)}
-                    busyLabel={busyLabelFor(pack.id)}
+                    disabled={rowDisabled(pack)}
+                    busyLabel={busyLabelFor(pack)}
                     onBuy={() => buy(pack)}
                   />
                 ))}

@@ -114,13 +114,13 @@ export const CoinStoreMobileBiffle = ({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-white md:hidden">
-      <header className="shrink-0 px-4 pt-4 pb-1">
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {coinBalance != null ? (
           <button
             type="button"
             onClick={() => onOpenCoinHistory?.("coin_balance")}
             disabled={!onOpenCoinHistory || paymentInProgress}
-            className="mx-auto flex w-fit min-h-11 max-w-full items-center gap-1.5 text-[#1F2937] disabled:opacity-40"
+            className="mx-auto mb-1 flex w-fit min-h-11 max-w-full shrink-0 items-center gap-1.5 text-[#1F2937] disabled:opacity-40"
             aria-label={`${formatBiffleBalance(coinBalance)} coins`}
           >
             <BiffleCoinIcon className="h-9 w-9 shrink-0" />
@@ -129,9 +129,7 @@ export const CoinStoreMobileBiffle = ({
             </span>
           </button>
         ) : null}
-      </header>
-
-      <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-col gap-6">
         {!hasRows && (
           <p className="px-2 py-10 text-center text-sm text-[#6B7280]">
             There are no coin packs available right now. Please try again later.
@@ -197,6 +195,7 @@ export const CoinStoreMobileBiffle = ({
             ))}
           </section>
         )}
+        </div>
       </main>
     </div>
   );

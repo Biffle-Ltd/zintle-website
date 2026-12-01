@@ -194,12 +194,15 @@ export function WebCallQuickRechargeOverlay({
     onPackSelect: (pkg: CoinStorePack, index: number) => {
       if (payingRef.current) return;
       choosePack(pkg);
-      if (isBiffle) return;
       const ctx = pixelContext();
-      sendCoinPackSelected(ctx, toCoinPackForAnalytics(pkg), index);
+      const analyticsPack = toCoinPackForAnalytics(pkg, undefined, {
+        catalogOffer: !isBiffle,
+      });
+      sendCoinPackSelected(ctx, analyticsPack, index);
+      if (isBiffle) return;
       sendCoinCtaClicked(ctx, {
         cta: "pack",
-        pack: toCoinPackForAnalytics(pkg, undefined, { catalogOffer: true }),
+        pack: analyticsPack,
       });
     },
     onContinue: (pkg?: CoinStorePack) => {

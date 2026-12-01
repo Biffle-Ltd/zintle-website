@@ -51,7 +51,10 @@ export function BiffleSectionTitle({ children }: { children: React.ReactNode }) 
 
 export function BiffleBalanceLabel({ balance }: { balance: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5">
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D1D5DB] py-1 pl-1 pr-2.5"
+      aria-label={`${formatBiffleBalance(balance)} coins`}
+    >
       <BiffleCoinIcon className="h-6 w-6 shrink-0" />
       <span className="text-[16px] font-semibold leading-none text-[#1F2937]">
         {formatBiffleBalance(balance)}

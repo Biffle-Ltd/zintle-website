@@ -9,6 +9,8 @@ import {
   getZintleQuickRechargeSheetPacks,
   getZintleVisibleStorePacks,
   samePendingPurchase,
+  storeCardKey,
+  storeWeeklyPlans,
 } from "./coinStoreVisiblePacks.ts";
 
 function pack(
@@ -258,17 +260,78 @@ describe("catalog coins that share a plan id", () => {
 
   it("matches the pending row by product, not only by id", () => {
     assert.equal(
-      samePendingPurchase({ id: 8, productId: "coin_29" }, coin),
+      samePendingPurchase({ id: 8, productId: "coin_29", surface: "coin" }, coin, "coin"),
       true,
     );
     assert.equal(
-      samePendingPurchase({ id: 8, productId: "coin_29" }, {
-        id: 8,
-        product_id: undefined,
-      }),
+      samePendingPurchase(
+        { id: 8, productId: "coin_29", surface: "coin" },
+        { id: 8 },
+        "weekly",
+      ),
       false,
     );
-    assert.equal(samePendingPurchase({ id: 8 }, { id: 8 }), true);
+    assert.equal(
+      samePendingPurchase({ id: 8, surface: "weekly" }, { id: 8 }, "weekly"),
+      true,
+    );
+    assert.notEqual(storeCardKey("weekly", { id: 8 }), storeCardKey("coin", coin));
+    assert.notEqual(
+      storeCardKey("trial", { id: 16 }),
+      storeCardKey("coin", { id: 16, product_id: "coin_19999" }),
+    );
+  });
+
+  it("does not sell the banner plan again as a full-price weekly row", () => {
+    const intro = plan(16, 29);
+    const weekly = plan(8, 100);
+    const rows = storeWeeklyPlans({
+      isMember: false,
+      featuredWeeklyPlan: weekly,
+      basicWeeklyPlan: intro,
+      subscriptionPlans: [weekly, intro, { ...plan(3, 0), price: 0 }],
+      bannerPlanId: 16,
+    });
+    assert.deepEqual(
+      rows.map((row) => row.id),
+      [8],
+    );
+    const visible = getVisibleCoinStorePacks({
+      isMember: false,
+      featuredWeeklyPlan: weekly,
+      basicWeeklyPlan: intro,
+      subscriptionPlans: [weekly, intro],
+      timerPack: null,
+      exclusiveDeals: [coin],
+      topPlans: [],
+      freeTrialPack: pack({ id: 16, coins: 90, price: 9, name: "Weekly Plan" }),
+    });
+    assert.deepEqual(
+      visible.map((row) => row.id),
+      [16, 8, 8],
+    );
+    assert.equal(visible[2]?.product_id, "coin_29");
+  });
+
+  it("keeps a weekly tap off the trial flag when the ids match", () => {
+    assert.deepEqual(
+      analyticsFlagsForStorePack(
+        { id: 16, purchaseSurface: "weekly" },
+        plan(16, 29),
+        null,
+        16,
+      ),
+      { is_subscription: true, is_limited_plan: true },
+    );
+    assert.equal(
+      analyticsFlagsForStorePack(
+        { id: 16, purchaseSurface: "weekly" },
+        plan(16, 29),
+        null,
+        16,
+      ).is_free_trial,
+      undefined,
+    );
   });
 });
 

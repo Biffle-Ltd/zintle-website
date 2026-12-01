@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   BiffleBalanceLabel,
   BiffleSectionTitle,
@@ -12,8 +12,10 @@ import {
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
 import {
-  samePendingPurchase,
+  storeCardKey,
+  storeWeeklyPlans,
   weeklyPlanToStorePack,
+  type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
 import {
@@ -105,19 +107,13 @@ export const QuickRechargePopupBiffle = ({
   const balance = coinBalance ?? callContext?.walletBalance ?? null;
 
   const sheet = useMemo(() => {
-    const source =
-      subscriptionPlans && subscriptionPlans.length > 0
-        ? subscriptionPlans
-        : [featuredWeeklyPlan, basicWeeklyPlan];
-    const seenWeekly = new Set<number>();
-    const weeklies = isMember
-      ? []
-      : source.flatMap((plan) => {
-          if (plan == null || !Number.isFinite(Number(plan.price))) return [];
-          if (seenWeekly.has(plan.id)) return [];
-          seenWeekly.add(plan.id);
-          return [plan];
-        });
+    const weeklies = storeWeeklyPlans({
+      isMember,
+      featuredWeeklyPlan,
+      basicWeeklyPlan,
+      subscriptionPlans,
+      bannerPlanId: freeTrial?.planId,
+    });
     const byPrice = (a: QuickRechargePack, b: QuickRechargePack) =>
       a.price - b.price || a.id - b.id;
     const seen = new Set<number>();
@@ -133,17 +129,10 @@ export const QuickRechargePopupBiffle = ({
     const top = catalog.filter((pack) => !pack.is_micropack).sort(byPrice);
     const preview =
       offerLimit == null ? exclusive : exclusive.slice(0, offerLimit);
-    const ordered: QuickRechargePack[] = [
-      ...(freeTrial ? [freeTrialToStorePack(freeTrial)] : []),
-      ...weeklies.map(weeklyPlanToStorePack),
-      ...exclusive,
-      ...top,
-    ];
     return {
       weeklies,
       preview,
       top: offerLimit == null ? top : [],
-      ordered,
     };
   }, [
     packs,
@@ -156,23 +145,56 @@ export const QuickRechargePopupBiffle = ({
     offerLimit,
   ]);
 
-  const indexOf = (pack: { id: number; product_id?: string | null }) => {
-    const productId = pack.product_id ?? "";
-    const found = sheet.ordered.findIndex(
-      (row) => row.id === pack.id && (row.product_id ?? "") === productId,
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!paymentInProgress) setBusyKey(null);
+  }, [paymentInProgress]);
+
+  const indexOf = (
+    pack: { id: number; product_id?: string | null },
+    surface: StoreCardSurface,
+  ) => {
+    const cards: Array<{
+      surface: StoreCardSurface;
+      pack: { id: number; product_id?: string | null };
+    }> = [];
+    if (freeTrial) cards.push({ surface: "trial", pack: { id: freeTrial.planId } });
+    for (const plan of sheet.weeklies) {
+      cards.push({ surface: "weekly", pack: { id: plan.id } });
+    }
+    for (const row of [...sheet.preview, ...sheet.top]) {
+      cards.push({ surface: "coin", pack: row });
+    }
+    const key = storeCardKey(surface, pack);
+    const found = cards.findIndex(
+      (card) => storeCardKey(card.surface, card.pack) === key,
     );
-    return found < 0 ? 0 : found;
+    return found < 0 ? cards.length : found;
   };
 
-  const busyLabelFor = (pack: { id: number; product_id?: string | null }) =>
-    samePendingPurchase(pendingPurchase, pack) ? "Loading" : null;
-  const rowDisabled = (pack: { id: number; product_id?: string | null }) =>
-    paymentInProgress && !samePendingPurchase(pendingPurchase, pack);
+  const pendingKey =
+    paymentInProgress && pendingPurchase
+      ? storeCardKey(
+          pendingPurchase.surface ??
+            (pendingPurchase.productId ? "coin" : "weekly"),
+          {
+            id: pendingPurchase.id,
+            product_id: pendingPurchase.productId,
+          },
+        )
+      : null;
+  const activeKey = busyKey ?? pendingKey;
+  const busyLabelFor = (key: string) =>
+    paymentInProgress && activeKey === key ? "Loading" : null;
+  const rowDisabled = (key: string) =>
+    paymentInProgress && activeKey !== key;
 
-  const buy = (pack: QuickRechargePack) => {
+  const buy = (pack: QuickRechargePack, surface: StoreCardSurface) => {
     if (paymentInProgress) return;
-    onPackSelect(pack, indexOf(pack));
-    onContinue(pack);
+    setBusyKey(storeCardKey(surface, pack));
+    const tagged = { ...pack, purchaseSurface: surface };
+    onPackSelect(tagged, indexOf(pack, surface));
+    onContinue(tagged);
   };
 
   const empty =
@@ -197,7 +219,7 @@ export const QuickRechargePopupBiffle = ({
 
       <header
         className={`flex shrink-0 items-center justify-between gap-3 ${
-          page ? "px-5 pt-[55px] pb-2" : "pb-1 pl-5 pr-14 pt-4"
+          page ? "px-5 pt-4 pb-2" : "pb-1 pl-5 pr-14 pt-4"
         }`}
       >
         <h2 className="min-w-0 text-[20px] font-semibold leading-6 text-[#111827]">
@@ -206,19 +228,19 @@ export const QuickRechargePopupBiffle = ({
         {balance != null && <BiffleBalanceLabel balance={balance} />}
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 pb-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {empty ? (
           <p className="py-10 text-center text-sm text-[#6B7280]">
             There are no coin packs available right now. Please try again later.
           </p>
         ) : (
-          <>
+          <div className="flex flex-col gap-6">
             {freeTrial && (
               <TrialBanner
                 trial={freeTrial}
-                disabled={rowDisabled({ id: freeTrial.planId })}
-                busyLabel={busyLabelFor({ id: freeTrial.planId })}
-                onBuy={() => buy(freeTrialToStorePack(freeTrial))}
+                disabled={rowDisabled(storeCardKey("trial", { id: freeTrial.planId }))}
+                busyLabel={busyLabelFor(storeCardKey("trial", { id: freeTrial.planId }))}
+                onBuy={() => buy(freeTrialToStorePack(freeTrial), "trial")}
               />
             )}
 
@@ -227,14 +249,15 @@ export const QuickRechargePopupBiffle = ({
                 <BiffleSectionTitle>Weekly Pack</BiffleSectionTitle>
                 {sheet.weeklies.map((plan) => {
                   const pack = weeklyPlanToStorePack(plan);
+                  const key = storeCardKey("weekly", pack);
                   return (
                     <BiffleStorePackRow
-                      key={plan.id}
+                      key={key}
                       pack={pack}
                       tone="weekly"
-                      disabled={rowDisabled(pack)}
-                      busyLabel={busyLabelFor(pack)}
-                      onBuy={() => buy(pack)}
+                      disabled={rowDisabled(key)}
+                      busyLabel={busyLabelFor(key)}
+                      onBuy={() => buy(pack, "weekly")}
                     />
                   );
                 })}
@@ -244,35 +267,41 @@ export const QuickRechargePopupBiffle = ({
             {sheet.preview.length > 0 && (
               <section className="flex flex-col gap-3">
                 <BiffleSectionTitle>Exclusive offers</BiffleSectionTitle>
-                {sheet.preview.map((pack) => (
-                  <BiffleStorePackRow
-                    key={pack.id}
-                    pack={pack}
-                    tone="exclusive"
-                    disabled={rowDisabled(pack)}
-                    busyLabel={busyLabelFor(pack)}
-                    onBuy={() => buy(pack)}
-                  />
-                ))}
+                {sheet.preview.map((pack) => {
+                  const key = storeCardKey("coin", pack);
+                  return (
+                    <BiffleStorePackRow
+                      key={key}
+                      pack={pack}
+                      tone="exclusive"
+                      disabled={rowDisabled(key)}
+                      busyLabel={busyLabelFor(key)}
+                      onBuy={() => buy(pack, "coin")}
+                    />
+                  );
+                })}
               </section>
             )}
 
             {sheet.top.length > 0 && (
               <section className="flex flex-col gap-3">
                 <BiffleSectionTitle>Top Plans</BiffleSectionTitle>
-                {sheet.top.map((pack) => (
-                  <BiffleStorePackRow
-                    key={pack.id}
-                    pack={pack}
-                    tone="top"
-                    disabled={rowDisabled(pack)}
-                    busyLabel={busyLabelFor(pack)}
-                    onBuy={() => buy(pack)}
-                  />
-                ))}
+                {sheet.top.map((pack) => {
+                  const key = storeCardKey("coin", pack);
+                  return (
+                    <BiffleStorePackRow
+                      key={key}
+                      pack={pack}
+                      tone="top"
+                      disabled={rowDisabled(key)}
+                      busyLabel={busyLabelFor(key)}
+                      onBuy={() => buy(pack, "coin")}
+                    />
+                  );
+                })}
               </section>
             )}
-          </>
+          </div>
         )}
       </div>
 

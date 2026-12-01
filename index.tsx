@@ -3077,8 +3077,10 @@ const CoinsPage = ({
       basicWeeklyPlan,
     );
     setSelectedPackage(enriched);
+    const skipTrialRow = enriched.purchaseSurface === "weekly" && freeTrial != null;
     const resolvedIndex = visibleAnalyticsPacks.findIndex(
-      (p) =>
+      (p, position) =>
+        (!skipTrialRow || position > 0) &&
         p.id === enriched.id &&
         (p.product_id ?? "") === (enriched.product_id ?? ""),
     );
@@ -3224,7 +3226,9 @@ const CoinsPage = ({
       if (!epoch) return;
       setPendingPurchase(pendingPurchaseFromPack(target));
       const planId = target.id;
-      const purchasingTrial = freeTrial?.planId === planId;
+      // A weekly row can share the banner's plan id. Only the banner is the trial.
+      const purchasingTrial =
+        freeTrial?.planId === planId && target.purchaseSurface !== "weekly";
       void (async () => {
         const slowStart = window.setTimeout(
           () => releasePaymentLock(epoch),
@@ -3491,8 +3495,6 @@ const CoinsPage = ({
           <CoinStoreMobileBiffle
             {...coinStoreMobileProps}
             subscriptionPlans={plansForSurface.plans}
-            coinBalance={coinBalance}
-            onOpenCoinHistory={openCoinHistory}
             onBack={
               openedFullStore ? () => setOpenedFullStore(false) : undefined
             }
@@ -3544,7 +3546,11 @@ const CoinsPage = ({
                   className="w-full rounded-xl py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                   style={campaignCtaGradientStyle(true)}
                 >
-                  {isPaymentInProgress
+                  {isPaymentInProgress &&
+                  pendingPurchase?.id === pkg.id &&
+                  (pendingPurchase.surface == null ||
+                    pendingPurchase.surface === "coin") &&
+                  (pendingPurchase.productId ?? "") === (pkg.product_id ?? "")
                     ? "Processing..."
                     : isLoggedIn
                       ? "Pay"
@@ -3587,7 +3593,11 @@ const CoinsPage = ({
                   disabled={isPaymentInProgress}
                   className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-brand-primary/20 disabled:opacity-40"
                 >
-                  {isPaymentInProgress
+                  {isPaymentInProgress &&
+                  pendingPurchase?.id === pkg.id &&
+                  (pendingPurchase.surface == null ||
+                    pendingPurchase.surface === "coin") &&
+                  (pendingPurchase.productId ?? "") === (pkg.product_id ?? "")
                     ? "Processing..."
                     : isLoggedIn
                       ? "Recharge"

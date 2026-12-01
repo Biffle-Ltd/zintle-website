@@ -41,7 +41,7 @@ export function uniqueWeeklyPlans(
   const seen = new Set<number>();
   return [featured, basic]
     .filter((plan): plan is SubscriptionPlan => plan != null)
-    .filter((plan) => Number.isFinite(Number(plan.price)))
+    .filter((plan) => Number(plan.price) > 0)
     .sort(comparePlanPrice)
     .filter((plan) => {
       if (seen.has(plan.id)) return false;
@@ -49,6 +49,8 @@ export function uniqueWeeklyPlans(
       return true;
     });
 }
+
+export type StoreCardSurface = "trial" | "weekly" | "coin";
 
 /** Coin-pack rows carry product_id. Subscription rows do not. */
 export function isCatalogCoinPack(pack: {
@@ -60,30 +62,58 @@ export function isCatalogCoinPack(pack: {
 export type StorePendingPurchase = {
   id: number;
   productId?: string;
+  surface?: StoreCardSurface;
 };
 
 export function pendingPurchaseFromPack(pack: {
   id: number;
   product_id?: string | null;
+  purchaseSurface?: StoreCardSurface;
 }): StorePendingPurchase {
   const productId =
     typeof pack.product_id === "string" ? pack.product_id.trim() : "";
-  return productId ? { id: pack.id, productId } : { id: pack.id };
+  const surface =
+    pack.purchaseSurface ?? (productId ? "coin" : undefined);
+  return {
+    id: pack.id,
+    ...(productId ? { productId } : {}),
+    ...(surface ? { surface } : {}),
+  };
+}
+
+/** One card. A plan and a coin pack can share a numeric id. */
+export function storeCardKey(
+  surface: StoreCardSurface,
+  pack: { id: number; product_id?: string | null },
+): string {
+  if (surface === "trial") return "trial";
+  if (surface === "weekly") return `weekly:${pack.id}`;
+  const product =
+    typeof pack.product_id === "string" ? pack.product_id.trim() : "";
+  return `coin:${pack.id}:${product}`;
 }
 
 /** Same row, not merely the same numeric id. Coin packs and plans reuse ids. */
 export function samePendingPurchase(
   pending: StorePendingPurchase | null | undefined,
   pack: { id: number; product_id?: string | null },
+  surface?: StoreCardSurface,
 ): boolean {
   if (pending == null || pending.id !== pack.id) return false;
+  if (surface != null && pending.surface != null && pending.surface !== surface) {
+    return false;
+  }
   const packProduct =
     typeof pack.product_id === "string" ? pack.product_id.trim() : "";
   return (pending.productId ?? "") === packProduct;
 }
 
 export function analyticsFlagsForStorePack(
-  pack: { id: number; product_id?: string | null },
+  pack: {
+    id: number;
+    product_id?: string | null;
+    purchaseSurface?: StoreCardSurface;
+  },
   featuredWeeklyPlan: SubscriptionPlan | null,
   basicWeeklyPlan: SubscriptionPlan | null,
   freeTrialPlanId?: number | null,
@@ -91,7 +121,17 @@ export function analyticsFlagsForStorePack(
   CoinPackForAnalytics,
   "is_subscription" | "is_limited_plan" | "is_free_trial"
 > {
-  if (isCatalogCoinPack(pack)) return {};
+  if (isCatalogCoinPack(pack) || pack.purchaseSurface === "coin") return {};
+  // A weekly row can share the trial's id. The banner is the trial; this tap is not.
+  if (pack.purchaseSurface === "weekly") {
+    if (featuredWeeklyPlan?.id === pack.id) {
+      return { is_subscription: true, is_limited_plan: true };
+    }
+    if (basicWeeklyPlan?.id === pack.id) {
+      return { is_subscription: true, is_limited_plan: false };
+    }
+    return { is_subscription: true };
+  }
   if (freeTrialPlanId != null && pack.id === freeTrialPlanId) {
     return { is_subscription: true, is_free_trial: true };
   }
@@ -148,21 +188,27 @@ export function enrichStorePackWithWeeklyPlan(
   featuredWeeklyPlan: SubscriptionPlan | null,
   basicWeeklyPlan: SubscriptionPlan | null,
 ): CoinStorePack {
+  const keepSurface = (next: CoinStorePack): CoinStorePack =>
+    pack.purchaseSurface && next.purchaseSurface !== pack.purchaseSurface
+      ? { ...next, purchaseSurface: pack.purchaseSurface }
+      : next;
   if (isCatalogCoinPack(pack)) return pack;
   if (featuredWeeklyPlan?.id === pack.id) {
-    return weeklyPlanToStorePack(featuredWeeklyPlan);
+    return keepSurface(weeklyPlanToStorePack(featuredWeeklyPlan));
   }
   if (basicWeeklyPlan?.id === pack.id) {
-    return weeklyPlanToStorePack(basicWeeklyPlan);
+    return keepSurface(weeklyPlanToStorePack(basicWeeklyPlan));
   }
   return pack;
 }
 
-function weeklyPlansForStore(options: {
+export function storeWeeklyPlans(options: {
   isMember: boolean;
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
   subscriptionPlans?: SubscriptionPlan[] | null;
+  /** Banner already sells this plan. A second row would show a different price. */
+  bannerPlanId?: number | null;
 }): SubscriptionPlan[] {
   if (options.isMember) return [];
   const source =
@@ -171,10 +217,26 @@ function weeklyPlansForStore(options: {
       : [options.featuredWeeklyPlan, options.basicWeeklyPlan];
   const seen = new Set<number>();
   return source.flatMap((plan) => {
-    if (plan == null || !Number.isFinite(Number(plan.price))) return [];
+    if (plan == null || !(Number(plan.price) > 0)) return [];
+    if (options.bannerPlanId != null && plan.id === options.bannerPlanId) {
+      return [];
+    }
     if (seen.has(plan.id)) return [];
     seen.add(plan.id);
     return [plan];
+  });
+}
+
+function weeklyPlansForStore(options: {
+  isMember: boolean;
+  featuredWeeklyPlan: SubscriptionPlan | null;
+  basicWeeklyPlan: SubscriptionPlan | null;
+  subscriptionPlans?: SubscriptionPlan[] | null;
+  freeTrialPack?: CoinStorePack | null;
+}): SubscriptionPlan[] {
+  return storeWeeklyPlans({
+    ...options,
+    bannerPlanId: options.freeTrialPack?.id,
   });
 }
 

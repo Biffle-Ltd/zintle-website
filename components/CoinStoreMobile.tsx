@@ -46,6 +46,8 @@ export type CoinStorePack = {
   /** Backend bonus percent. Displayed as sent. */
   bonus_percent?: number;
   product_id?: string;
+  /** Set on the tapped card so a shared numeric id still buys that card. */
+  purchaseSurface?: "trial" | "weekly" | "coin";
   name?: string;
   icon_url?: string | null;
   is_micropack?: boolean;
@@ -364,7 +366,7 @@ export function TrialBanner({
         onClick={onBuy}
         disabled={disabled}
         busyLabel={busyLabel}
-        className="relative flex h-[81px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] font-figtree text-white"
+        className="relative flex h-[81px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] font-figtree text-white"
       >
         <img
           src={BIFFLE_INTRO_COIN_LEFT_SRC}
@@ -397,6 +399,7 @@ export function TrialBanner({
               <span className="font-extrabold">{deal}</span>
               {struck != null && (
                 <span className="ml-1 text-[11px] font-normal line-through decoration-1">
+                  {" "}
                   {struck}
                 </span>
               )}
@@ -416,7 +419,7 @@ export function TrialBanner({
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className="flex aspect-[686/162] w-full flex-col items-center justify-center rounded-[16px] bg-[linear-gradient(101.45deg,#F4486E_2.28%,#FF7000_94.35%)] px-6 py-1.5 text-center text-white"
+      className="flex aspect-[686/162] w-full shrink-0 flex-col items-center justify-center rounded-[16px] bg-[linear-gradient(101.45deg,#F4486E_2.28%,#FF7000_94.35%)] px-6 py-1.5 text-center text-white"
     >
       <img
         src={ZINTLE_TRIAL_BANNER_SRC}

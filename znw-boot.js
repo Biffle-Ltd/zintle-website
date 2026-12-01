@@ -193,7 +193,7 @@
         var biffleTrialRight = document.createElement("link");
         biffleTrialRight.rel = "preload";
         biffleTrialRight.as = "image";
-        biffleTrialRight.href = "/coin-store/intro/coin-right.svg";
+        biffleTrialRight.href = "/coin-store/intro/coin-right.svg?v=2";
         document.head.appendChild(biffleTrialRight);
       }
       if (token) {
@@ -394,7 +394,7 @@
     if (qr && biffle) {
       var cream = bifflePackRowHtml("#FFF6F1", "#4C1D6B");
       return (
-        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="min-height:100dvh;background:#fff;padding:55px 20px 24px">' +
+        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="min-height:100dvh;background:#fff;padding:16px 20px 24px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
         bone("height:22px;width:148px;border-radius:6px") +
         bone("height:24px;width:72px;border-radius:99px") +
@@ -462,10 +462,6 @@
     var topRow = bifflePackRowHtml("#F4F1EC", "#E6E1D8");
     return (
       '<div role="status" aria-live="polite" aria-label="Loading coin store" style="min-height:100dvh;background:#fff;padding:16px 16px 32px">' +
-      '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px">' +
-      bone("height:36px;width:36px;border-radius:99px") +
-      bone("height:28px;width:28px;border-radius:6px") +
-      "</div>" +
       biffleBannerHtml() +
       bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
       bifflePackRowHtml("#E7F6EC", "#22C55E") +

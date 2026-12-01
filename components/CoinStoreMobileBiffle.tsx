@@ -1,18 +1,15 @@
-import React, { useMemo } from "react";
-import { BiffleCoinIcon } from "./BiffleCoinIcon";
-import {
-  BiffleSectionTitle,
-  BiffleStorePackRow,
-  formatBiffleBalance,
-} from "./BiffleStoreRows";
+import React, { useEffect, useMemo, useState } from "react";
+import { BiffleSectionTitle, BiffleStorePackRow } from "./BiffleStoreRows";
 import {
   TrialBanner,
   type CoinStorePack,
   type SubscriptionPlan,
 } from "./CoinStoreMobile";
 import {
-  samePendingPurchase,
+  storeCardKey,
+  storeWeeklyPlans,
   weeklyPlanToStorePack,
+  type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
 import {
@@ -34,8 +31,6 @@ type CoinStoreMobileBiffleProps = {
   subscriptionPlans?: SubscriptionPlan[] | null;
   freeTrial?: VisibleFreeTrial | null;
   paymentInProgress?: boolean;
-  coinBalance?: number | null;
-  onOpenCoinHistory?: (source: "coin_balance" | "help") => void;
   /** Set only after Quick Recharge opens this store. Direct visits stay headerless. */
   onBack?: () => void;
   pendingPurchase?: StorePendingPurchase | null;
@@ -53,25 +48,26 @@ export const CoinStoreMobileBiffle = ({
   subscriptionPlans = null,
   freeTrial = null,
   paymentInProgress = false,
-  coinBalance = null,
-  onOpenCoinHistory,
   onBack,
   pendingPurchase = null,
 }: CoinStoreMobileBiffleProps) => {
-  const weeklyPlans = useMemo(() => {
-    if (isMember) return [];
-    const source =
-      subscriptionPlans && subscriptionPlans.length > 0
-        ? subscriptionPlans
-        : [featuredWeeklyPlan, basicWeeklyPlan];
-    const seen = new Set<number>();
-    return source.flatMap((plan) => {
-      if (plan == null || !Number.isFinite(Number(plan.price))) return [];
-      if (seen.has(plan.id)) return [];
-      seen.add(plan.id);
-      return [plan];
-    });
-  }, [isMember, subscriptionPlans, featuredWeeklyPlan, basicWeeklyPlan]);
+  const weeklyPlans = useMemo(
+    () =>
+      storeWeeklyPlans({
+        isMember,
+        featuredWeeklyPlan,
+        basicWeeklyPlan,
+        subscriptionPlans,
+        bannerPlanId: freeTrial?.planId,
+      }),
+    [
+      isMember,
+      featuredWeeklyPlan,
+      basicWeeklyPlan,
+      subscriptionPlans,
+      freeTrial?.planId,
+    ],
+  );
 
   const offers = useMemo(() => {
     const byPrice = (a: CoinStorePack, b: CoinStorePack) =>
@@ -89,31 +85,57 @@ export const CoinStoreMobileBiffle = ({
     };
   }, [timerPack, exclusiveDeals, topPlans]);
 
-  const rows = useMemo(() => {
-    const list: CoinStorePack[] = [];
-    if (freeTrial) list.push(freeTrialToStorePack(freeTrial));
-    for (const plan of weeklyPlans) list.push(weeklyPlanToStorePack(plan));
-    list.push(...offers.exclusive, ...offers.top);
-    return list;
-  }, [freeTrial, weeklyPlans, offers]);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!paymentInProgress) setBusyKey(null);
+  }, [paymentInProgress]);
 
-  const indexOf = (pack: { id: number; product_id?: string | null }) => {
-    const productId = pack.product_id ?? "";
-    const found = rows.findIndex(
-      (row) => row.id === pack.id && (row.product_id ?? "") === productId,
+  const indexOf = (
+    pack: { id: number; product_id?: string | null },
+    surface: StoreCardSurface,
+  ) => {
+    const cards: Array<{
+      surface: StoreCardSurface;
+      pack: { id: number; product_id?: string | null };
+    }> = [];
+    if (freeTrial) cards.push({ surface: "trial", pack: { id: freeTrial.planId } });
+    for (const plan of weeklyPlans) {
+      cards.push({ surface: "weekly", pack: { id: plan.id } });
+    }
+    for (const row of [...offers.exclusive, ...offers.top]) {
+      cards.push({ surface: "coin", pack: row });
+    }
+    const key = storeCardKey(surface, pack);
+    const found = cards.findIndex(
+      (card) => storeCardKey(card.surface, card.pack) === key,
     );
-    return found < 0 ? 0 : found;
+    return found < 0 ? cards.length : found;
   };
 
-  const busyLabelFor = (pack: { id: number; product_id?: string | null }) =>
-    samePendingPurchase(pendingPurchase, pack) ? "Loading" : null;
-  const rowDisabled = (pack: { id: number; product_id?: string | null }) =>
-    paymentInProgress && !samePendingPurchase(pendingPurchase, pack);
+  const pendingKey =
+    paymentInProgress && pendingPurchase
+      ? storeCardKey(
+          pendingPurchase.surface ??
+            (pendingPurchase.productId ? "coin" : "weekly"),
+          {
+            id: pendingPurchase.id,
+            product_id: pendingPurchase.productId,
+          },
+        )
+      : null;
+  const activeKey = busyKey ?? pendingKey;
+  const busyLabelFor = (key: string) =>
+    paymentInProgress && activeKey === key ? "Loading" : null;
+  const rowDisabled = (key: string) =>
+    paymentInProgress && activeKey !== key;
 
-  const buy = (pack: CoinStorePack) => {
+  const buy = (pack: CoinStorePack, surface: StoreCardSurface) => {
     if (paymentInProgress) return;
-    onPackSelect(pack, indexOf(pack));
-    onRecharge(pack);
+    const key = storeCardKey(surface, pack);
+    setBusyKey(key);
+    const tagged = { ...pack, purchaseSurface: surface };
+    onPackSelect(tagged, indexOf(pack, surface));
+    onRecharge(tagged);
   };
 
   const hasRows =
@@ -144,20 +166,6 @@ export const CoinStoreMobileBiffle = ({
             </svg>
           </button>
         ) : null}
-        {coinBalance != null ? (
-          <button
-            type="button"
-            onClick={() => onOpenCoinHistory?.("coin_balance")}
-            disabled={!onOpenCoinHistory || paymentInProgress}
-            className="mx-auto mb-1 flex w-fit min-h-11 max-w-full shrink-0 items-center gap-1.5 text-[#1F2937] disabled:opacity-40"
-            aria-label={`${formatBiffleBalance(coinBalance)} coins`}
-          >
-            <BiffleCoinIcon className="h-9 w-9 shrink-0" />
-            <span className="truncate text-[28px] font-semibold leading-none">
-              {formatBiffleBalance(coinBalance)}
-            </span>
-          </button>
-        ) : null}
         <div className="flex flex-col gap-6">
         {!hasRows && (
           <p className="px-2 py-10 text-center text-sm text-[#6B7280]">
@@ -168,9 +176,9 @@ export const CoinStoreMobileBiffle = ({
         {freeTrial && (
           <TrialBanner
             trial={freeTrial}
-            disabled={rowDisabled({ id: freeTrial.planId })}
-            busyLabel={busyLabelFor({ id: freeTrial.planId })}
-            onBuy={() => buy(freeTrialToStorePack(freeTrial))}
+            disabled={rowDisabled(storeCardKey("trial", { id: freeTrial.planId }))}
+            busyLabel={busyLabelFor(storeCardKey("trial", { id: freeTrial.planId }))}
+            onBuy={() => buy(freeTrialToStorePack(freeTrial), "trial")}
           />
         )}
 
@@ -179,14 +187,15 @@ export const CoinStoreMobileBiffle = ({
             <BiffleSectionTitle>Weekly Pack</BiffleSectionTitle>
             {weeklyPlans.map((plan) => {
               const pack = weeklyPlanToStorePack(plan);
+              const key = storeCardKey("weekly", pack);
               return (
                 <BiffleStorePackRow
-                  key={plan.id}
+                  key={key}
                   pack={pack}
                   tone="weekly"
-                  disabled={rowDisabled(pack)}
-                  busyLabel={busyLabelFor(pack)}
-                  onBuy={() => buy(pack)}
+                  disabled={rowDisabled(key)}
+                  busyLabel={busyLabelFor(key)}
+                  onBuy={() => buy(pack, "weekly")}
                 />
               );
             })}
@@ -196,32 +205,38 @@ export const CoinStoreMobileBiffle = ({
         {offers.exclusive.length > 0 && (
           <section className="flex flex-col gap-3">
             <BiffleSectionTitle>Exclusive offers</BiffleSectionTitle>
-            {offers.exclusive.map((pack) => (
-              <BiffleStorePackRow
-                key={pack.id}
-                pack={pack}
-                tone="exclusive"
-                disabled={rowDisabled(pack)}
-                busyLabel={busyLabelFor(pack)}
-                onBuy={() => buy(pack)}
-              />
-            ))}
+            {offers.exclusive.map((pack) => {
+              const key = storeCardKey("coin", pack);
+              return (
+                <BiffleStorePackRow
+                  key={key}
+                  pack={pack}
+                  tone="exclusive"
+                  disabled={rowDisabled(key)}
+                  busyLabel={busyLabelFor(key)}
+                  onBuy={() => buy(pack, "coin")}
+                />
+              );
+            })}
           </section>
         )}
 
         {offers.top.length > 0 && (
           <section className="flex flex-col gap-3">
             <BiffleSectionTitle>Top Plans</BiffleSectionTitle>
-            {offers.top.map((pack) => (
-              <BiffleStorePackRow
-                key={pack.id}
-                pack={pack}
-                tone="top"
-                disabled={rowDisabled(pack)}
-                busyLabel={busyLabelFor(pack)}
-                onBuy={() => buy(pack)}
-              />
-            ))}
+            {offers.top.map((pack) => {
+              const key = storeCardKey("coin", pack);
+              return (
+                <BiffleStorePackRow
+                  key={key}
+                  pack={pack}
+                  tone="top"
+                  disabled={rowDisabled(key)}
+                  busyLabel={busyLabelFor(key)}
+                  onBuy={() => buy(pack, "coin")}
+                />
+              );
+            })}
           </section>
         )}
         </div>

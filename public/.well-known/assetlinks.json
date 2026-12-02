@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ai.zintle",
+      "sha256_cert_fingerprints": [
+        "26:04:1B:21:9D:D0:A3:A4:3F:80:C6:96:10:E8:F7:B2:3D:EA:E9:D5:1D:97:5D:FF:6D:CD:1C:8D:25:24:AE:B7"
+      ]
+    }
+  }
+]

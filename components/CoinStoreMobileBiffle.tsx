@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { BiffleSectionTitle, BiffleStorePackRow } from "./BiffleStoreRows";
+import {
+  BiffleBalanceLabel,
+  BiffleSectionTitle,
+  BiffleStorePackRow,
+} from "./BiffleStoreRows";
 import {
   TrialBanner,
   type CoinStorePack,
@@ -31,6 +35,8 @@ type CoinStoreMobileBiffleProps = {
   subscriptionPlans?: SubscriptionPlan[] | null;
   freeTrial?: VisibleFreeTrial | null;
   paymentInProgress?: boolean;
+  coinBalance?: number | null;
+  onOpenCoinHistory?: (source: "coin_balance" | "help") => void;
   /** Set only after Quick Recharge opens this store. Direct visits stay headerless. */
   onBack?: () => void;
   pendingPurchase?: StorePendingPurchase | null;
@@ -48,6 +54,8 @@ export const CoinStoreMobileBiffle = ({
   subscriptionPlans = null,
   freeTrial = null,
   paymentInProgress = false,
+  coinBalance = null,
+  onOpenCoinHistory,
   onBack,
   pendingPurchase = null,
 }: CoinStoreMobileBiffleProps) => {
@@ -152,7 +160,7 @@ export const CoinStoreMobileBiffle = ({
             type="button"
             onClick={onBack}
             disabled={paymentInProgress}
-            className="mb-1 flex h-11 w-11 items-center justify-center text-[#1F2937] disabled:opacity-40"
+            className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center text-[#1F2937] disabled:opacity-40"
             aria-label="Back to quick recharge"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
@@ -166,7 +174,17 @@ export const CoinStoreMobileBiffle = ({
             </svg>
           </button>
         ) : null}
-        <div className="flex flex-col gap-6">
+        {coinBalance != null ? (
+          <button
+            type="button"
+            onClick={() => onOpenCoinHistory?.("coin_balance")}
+            disabled={!onOpenCoinHistory || paymentInProgress}
+            className="mx-auto mb-4 flex w-fit max-w-full shrink-0 rounded-full disabled:opacity-100"
+          >
+            <BiffleBalanceLabel balance={coinBalance} size="large" />
+          </button>
+        ) : null}
+        <div className="flex shrink-0 flex-col gap-6">
         {!hasRows && (
           <p className="px-2 py-10 text-center text-sm text-[#6B7280]">
             There are no coin packs available right now. Please try again later.

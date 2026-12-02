@@ -462,6 +462,9 @@
     var topRow = bifflePackRowHtml("#F4F1EC", "#E6E1D8");
     return (
       '<div role="status" aria-live="polite" aria-label="Loading coin store" style="min-height:100dvh;background:#fff;padding:16px 16px 32px">' +
+      '<div style="display:flex;justify-content:center;margin-bottom:16px">' +
+      bone("height:48px;width:112px;border-radius:999px") +
+      "</div>" +
       biffleBannerHtml() +
       bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
       bifflePackRowHtml("#E7F6EC", "#22C55E") +

@@ -160,6 +160,7 @@ import {
   analyticsFlagsForStorePack,
   enrichStorePackWithWeeklyPlan,
   isCatalogCoinPack,
+  isTrialBannerPurchase,
   pendingPurchaseFromPack,
   getVisibleCoinStorePacks,
   getVisibleQuickRechargePacks,
@@ -2176,7 +2177,7 @@ const CoinsPage = ({
     const raw = searchParams.get("wallet_balance");
     if (raw == null || raw.trim() === "") return null;
     const n = Number(raw);
-    return Number.isFinite(n) && n >= 0 ? n : null;
+    return Number.isFinite(n) ? n : null;
   });
 
   useEffect(() => {
@@ -2186,7 +2187,7 @@ const CoinsPage = ({
       organisationId,
       authToken: token,
     }).then((balance) => {
-      if (!cancelled && balance != null && balance >= 0) setCoinBalance(balance);
+      if (!cancelled && balance != null) setCoinBalance(balance);
     });
     return () => {
       cancelled = true;
@@ -3227,8 +3228,7 @@ const CoinsPage = ({
       setPendingPurchase(pendingPurchaseFromPack(target));
       const planId = target.id;
       // A weekly row can share the banner's plan id. Only the banner is the trial.
-      const purchasingTrial =
-        freeTrial?.planId === planId && target.purchaseSurface !== "weekly";
+      const purchasingTrial = isTrialBannerPurchase(target, freeTrial?.planId);
       void (async () => {
         const slowStart = window.setTimeout(
           () => releasePaymentLock(epoch),
@@ -3495,6 +3495,8 @@ const CoinsPage = ({
           <CoinStoreMobileBiffle
             {...coinStoreMobileProps}
             subscriptionPlans={plansForSurface.plans}
+            coinBalance={coinBalance}
+            onOpenCoinHistory={openCoinHistory}
             onBack={
               openedFullStore ? () => setOpenedFullStore(false) : undefined
             }

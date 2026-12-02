@@ -4,6 +4,7 @@ import type { CoinStorePack, SubscriptionPlan } from "../components/CoinStoreMob
 import {
   analyticsFlagsForStorePack,
   comparePlanPrice,
+  isTrialBannerPurchase,
   enrichStorePackWithWeeklyPlan,
   getVisibleCoinStorePacks,
   getZintleQuickRechargeSheetPacks,
@@ -332,6 +333,20 @@ describe("catalog coins that share a plan id", () => {
       ).is_free_trial,
       undefined,
     );
+    assert.equal(
+      isTrialBannerPurchase({ id: 16, purchaseSurface: "trial" }, 16),
+      true,
+    );
+    assert.equal(
+      isTrialBannerPurchase({ id: 16, purchaseSurface: "coin" }, 16),
+      false,
+    );
+    assert.equal(
+      isTrialBannerPurchase({ id: 16, purchaseSurface: "weekly" }, 16),
+      false,
+    );
+    assert.equal(isTrialBannerPurchase({ id: 16 }, 16), true);
+    assert.equal(isTrialBannerPurchase({ id: 8 }, 16), false);
   });
 });
 

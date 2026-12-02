@@ -49,15 +49,29 @@ export function BiffleSectionTitle({ children }: { children: React.ReactNode }) 
   );
 }
 
-export function BiffleBalanceLabel({ balance }: { balance: number }) {
+export function BiffleBalanceLabel({
+  balance,
+  size = "compact",
+}: {
+  balance: number;
+  /** Compact sits in the quick recharge header. Large is the coin store header. */
+  size?: "compact" | "large";
+}) {
+  const large = size === "large";
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D1D5DB] py-1 pl-1 pr-2.5"
-      aria-label={`${formatBiffleBalance(balance)} coins`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D1D5DB] ${
+        large ? "gap-2 py-1.5 pl-1.5 pr-4" : "gap-1 py-1 pl-1 pr-2.5"
+      }`}
     >
-      <BiffleCoinIcon className="h-6 w-6 shrink-0" />
-      <span className="text-[16px] font-semibold leading-none text-[#1F2937]">
+      <BiffleCoinIcon className={large ? "h-9 w-9 shrink-0" : "h-6 w-6 shrink-0"} />
+      <span
+        className={`font-semibold tabular-nums leading-none text-[#1F2937] ${
+          large ? "text-[28px]" : "text-[16px]"
+        }`}
+      >
         {formatBiffleBalance(balance)}
+        <span className="sr-only"> coins</span>
       </span>
     </span>
   );

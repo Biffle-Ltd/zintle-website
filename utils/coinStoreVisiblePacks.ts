@@ -108,6 +108,21 @@ export function samePendingPurchase(
   return (pending.productId ?? "") === packProduct;
 }
 
+/**
+ * The membership gate belongs to the banner. A weekly or coin row can reuse
+ * that plan id, and running the gate on it cancels the purchase.
+ */
+export function isTrialBannerPurchase(
+  pack: { id: number; purchaseSurface?: StoreCardSurface },
+  freeTrialPlanId: number | null | undefined,
+): boolean {
+  if (pack.purchaseSurface === "weekly" || pack.purchaseSurface === "coin") {
+    return false;
+  }
+  if (pack.purchaseSurface === "trial") return true;
+  return freeTrialPlanId != null && pack.id === freeTrialPlanId;
+}
+
 export function analyticsFlagsForStorePack(
   pack: {
     id: number;

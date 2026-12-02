@@ -222,7 +222,7 @@ export const QuickRechargePopupBiffle = ({
           page ? "px-5 pt-4 pb-2" : "pb-1 pl-5 pr-14 pt-4"
         }`}
       >
-        <h2 className="min-w-0 text-[20px] font-semibold leading-6 text-[#111827]">
+        <h2 className="min-w-0 truncate text-[20px] font-semibold leading-6 text-[#111827]">
           Quick Recharge
         </h2>
         {balance != null && <BiffleBalanceLabel balance={balance} />}

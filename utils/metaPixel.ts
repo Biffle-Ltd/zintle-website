@@ -1,3 +1,4 @@
+import { enqueueGoogleAnalyticsEvent } from "./googleAnalytics";
 import { isBiffleOrganisationId } from "./organisationIdFromUrl";
 
 /** Zintle Meta Pixel / dataset */
@@ -20,6 +21,11 @@ export function getMetaPixelIdForOrganisation(organisationId: string): string {
 
 /** Route PageView to the org-specific pixel only (both pixels are inited in index.html). */
 export function sendMetaPixelPageView(organisationId: string): void {
+  enqueueGoogleAnalyticsEvent({
+    organisationId,
+    eventName: "PageView",
+  });
+
   const fbq = typeof window !== "undefined" ? window.fbq : undefined;
   if (typeof fbq !== "function") return;
 
@@ -37,6 +43,12 @@ export function sendMetaPixelCustomEvent(
   eventName: string,
   payload: Record<string, unknown>,
 ): void {
+  enqueueGoogleAnalyticsEvent({
+    organisationId,
+    eventName,
+    params: payload,
+  });
+
   const fbq = typeof window !== "undefined" ? window.fbq : undefined;
   if (typeof fbq !== "function") return;
 

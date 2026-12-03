@@ -12,6 +12,10 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
   readonly VITE_FIREBASE_STORAGE_BUCKET?: string;
+  /** GA4 measurement id for Biffle-org pages on this site. */
+  readonly VITE_FIREBASE_MEASUREMENT_ID?: string;
+  /** GA4 measurement id for Zintle-org pages. Absent means those hits are skipped. */
+  readonly VITE_FIREBASE_ZINTLE_MEASUREMENT_ID?: string;
 }
 
 interface ImportMeta {

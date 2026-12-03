@@ -6,6 +6,7 @@ import {
   compareCatalogPayPrice,
   formatCatalogNumber,
   formatDiscountBadge,
+  markBannerCoinPack,
   isPurchasableCatalogPack,
   mapCatalogCoinPack,
   orderedOfferPacks,
@@ -20,6 +21,29 @@ function pack(
 ): CoinStorePack {
   return { ...partial };
 }
+
+describe("markBannerCoinPack", () => {
+  it("marks only the pack named by highlighted_product_id", () => {
+    const packs = markBannerCoinPack(
+      [
+        { id: 8, product_id: "coin_29", price: 29, discountedPrice: 9 },
+        { id: 11, product_id: "coin_49", price: 55, discountedPrice: 49 },
+      ],
+      "coin_29",
+    );
+    assert.equal(packs[0]?.isBannerPack, true);
+    assert.equal(packs[1]?.isBannerPack, undefined);
+    assert.equal(packs[0]?.discountedPrice, 9);
+    assert.equal(formatDiscountBadge(68.97), "-68%");
+  });
+
+  it("ignores a missing or unknown highlight id", () => {
+    const packs = [{ id: 8, product_id: "coin_29" }];
+    assert.equal(markBannerCoinPack(packs, null)[0]?.isBannerPack, undefined);
+    assert.equal(markBannerCoinPack(packs, "  ")[0]?.isBannerPack, undefined);
+    assert.equal(markBannerCoinPack(packs, "coin_500")[0]?.isBannerPack, undefined);
+  });
+});
 
 describe("packCardFigures", () => {
   it("shows bonus coins and percent only when the backend sends them", () => {

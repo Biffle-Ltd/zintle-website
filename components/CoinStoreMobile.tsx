@@ -54,6 +54,8 @@ export type CoinStorePack = {
   product_id?: string;
   /** Set on the tapped card so a shared numeric id still buys that card. */
   purchaseSurface?: "trial" | "weekly" | "coin";
+  /** The pack named by `highlighted_product_id`. Shown in the top banner. */
+  isBannerPack?: boolean;
   name?: string;
   icon_url?: string | null;
   is_micropack?: boolean;
@@ -126,7 +128,7 @@ function msUntilNextMidnight(now: number): number {
 }
 
 /** Time left in the local day. The label only changes each minute. */
-function useDayCountdown(): { hours: string; minutes: string } {
+export function useDayCountdown(): { hours: string; minutes: string } {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {

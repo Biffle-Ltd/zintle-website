@@ -1,11 +1,15 @@
 import React from "react";
 import {
+  BIFFLE_BANNER_COIN_LEFT_SRC,
+  BIFFLE_BANNER_COIN_RIGHT_SRC,
+} from "../utils/coinStoreAssets";
+import {
   catalogPriceDisplay,
   formatCatalogNumber,
   formatDiscountBadge,
 } from "../utils/coinStoreOffer";
 import { BiffleCoinIcon } from "./BiffleCoinIcon";
-import type { CoinStorePack } from "./CoinStoreMobile";
+import { useDayCountdown, type CoinStorePack } from "./CoinStoreMobile";
 import { PressableCard } from "./PressableCard";
 
 export type BifflePackTone = "weekly" | "exclusive" | "top";
@@ -84,6 +88,86 @@ export function BiffleBalanceLabel({
         <span className="sr-only"> coins</span>
       </span>
     </span>
+  );
+}
+
+export function HighlightedCoinBanner({
+  pack,
+  disabled,
+  busyLabel = null,
+  onBuy,
+}: {
+  pack: Pick<
+    CoinStorePack,
+    | "coins"
+    | "price"
+    | "discountedPrice"
+    | "discountPercentage"
+    | "currencySymbol"
+  >;
+  disabled: boolean;
+  busyLabel?: string | null;
+  onBuy: () => void;
+}) {
+  const clock = useDayCountdown();
+  const price = catalogPriceDisplay(pack);
+  const badge =
+    price.percent != null ? formatDiscountBadge(price.percent) : null;
+  return (
+    <PressableCard
+      onClick={onBuy}
+      disabled={disabled}
+      busyLabel={busyLabel}
+      className="relative flex min-h-[136px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-14 py-3.5 font-figtree text-white"
+    >
+      <img
+        src={BIFFLE_BANNER_COIN_LEFT_SRC}
+        alt=""
+        width={98}
+        height={100}
+        draggable={false}
+        className="pointer-events-none absolute -bottom-1 -left-8 h-[128px] w-auto max-w-none"
+      />
+      <img
+        src={BIFFLE_BANNER_COIN_RIGHT_SRC}
+        alt=""
+        width={104}
+        height={100}
+        draggable={false}
+        className="pointer-events-none absolute -right-14 -top-1 h-[128px] w-auto max-w-none"
+      />
+      <span className="relative z-[1] flex flex-col items-center gap-1.5 text-center">
+        <span className="text-[15px] font-semibold leading-none tracking-wide">
+          Exclusive Offer
+        </span>
+        <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
+          <span className="inline-flex items-center gap-1">
+            <BiffleCoinIcon className="h-6 w-6 shrink-0" />
+            <span className="font-extrabold">{formatBiffleCoins(pack.coins)}</span>
+            {" Coins for"}
+          </span>
+          <span className="inline-flex items-center gap-x-1.5 rounded-full bg-white px-2.5 py-1 text-[22px] font-extrabold leading-none text-[#9D174D] shadow-[0_4px_12px_rgba(80,0,40,0.18)]">
+            <span className="whitespace-nowrap">
+              {formatBiffleAmount(price.main, price.symbol)}
+            </span>
+            {price.struck != null ? (
+              <span className="whitespace-nowrap text-[15px] font-medium line-through decoration-2">
+                <span className="sr-only">was </span>
+                {formatBiffleAmount(price.struck, price.symbol)}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        {badge ? (
+          <span className="inline-flex items-center rounded-full bg-[#FFE08A] px-3 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
+            {badge} off
+          </span>
+        ) : null}
+        <span className="mt-0.5 inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
+          {clock.hours} H : {clock.minutes} M
+        </span>
+      </span>
+    </PressableCard>
   );
 }
 

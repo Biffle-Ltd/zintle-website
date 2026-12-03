@@ -3,9 +3,9 @@ import {
   BiffleBalanceLabel,
   BiffleSectionTitle,
   BiffleStorePackRow,
+  HighlightedCoinBanner,
 } from "./BiffleStoreRows";
 import {
-  TrialBanner,
   type CoinStorePack,
   type SubscriptionPlan,
 } from "./CoinStoreMobile";
@@ -17,10 +17,7 @@ import {
   type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
-import {
-  freeTrialToStorePack,
-  type VisibleFreeTrial,
-} from "../utils/freeTrialOffer";
+import { type VisibleFreeTrial } from "../utils/freeTrialOffer";
 
 type CoinStoreMobileBiffleProps = {
   timerPack: CoinStorePack | null;
@@ -87,9 +84,12 @@ export const CoinStoreMobileBiffle = ({
       seen.add(pack.id);
       all.push(pack);
     }
+    const bannerPack = all.find((pack) => pack.isBannerPack) ?? null;
+    const rows = bannerPack ? all.filter((pack) => !pack.isBannerPack) : all;
     return {
-      exclusive: all.filter((pack) => pack.is_micropack).sort(byPrice),
-      top: all.filter((pack) => !pack.is_micropack).sort(byPrice),
+      bannerPack,
+      exclusive: rows.filter((pack) => pack.is_micropack).sort(byPrice),
+      top: rows.filter((pack) => !pack.is_micropack).sort(byPrice),
     };
   }, [timerPack, exclusiveDeals, topPlans]);
 
@@ -106,7 +106,9 @@ export const CoinStoreMobileBiffle = ({
       surface: StoreCardSurface;
       pack: { id: number; product_id?: string | null };
     }> = [];
-    if (freeTrial) cards.push({ surface: "trial", pack: { id: freeTrial.planId } });
+    if (offers.bannerPack) {
+      cards.push({ surface: "coin", pack: offers.bannerPack });
+    }
     for (const plan of weeklyPlans) {
       cards.push({ surface: "weekly", pack: { id: plan.id } });
     }
@@ -146,8 +148,9 @@ export const CoinStoreMobileBiffle = ({
     onRecharge(tagged);
   };
 
+  const bannerPack = offers.bannerPack;
   const hasRows =
-    freeTrial != null ||
+    bannerPack != null ||
     weeklyPlans.length > 0 ||
     offers.exclusive.length > 0 ||
     offers.top.length > 0;
@@ -191,12 +194,12 @@ export const CoinStoreMobileBiffle = ({
           </p>
         )}
 
-        {freeTrial && (
-          <TrialBanner
-            trial={freeTrial}
-            disabled={rowDisabled(storeCardKey("trial", { id: freeTrial.planId }))}
-            busyLabel={busyLabelFor(storeCardKey("trial", { id: freeTrial.planId }))}
-            onBuy={() => buy(freeTrialToStorePack(freeTrial), "trial")}
+        {bannerPack && (
+          <HighlightedCoinBanner
+            pack={bannerPack}
+            disabled={rowDisabled(storeCardKey("coin", bannerPack))}
+            busyLabel={busyLabelFor(storeCardKey("coin", bannerPack))}
+            onBuy={() => buy(bannerPack, "coin")}
           />
         )}
 

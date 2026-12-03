@@ -188,12 +188,12 @@
         var biffleTrial = document.createElement("link");
         biffleTrial.rel = "preload";
         biffleTrial.as = "image";
-        biffleTrial.href = "/coin-store/intro/coin-left.svg";
+        biffleTrial.href = "/coin-store/intro/banner-coin-left.svg";
         document.head.appendChild(biffleTrial);
         var biffleTrialRight = document.createElement("link");
         biffleTrialRight.rel = "preload";
         biffleTrialRight.as = "image";
-        biffleTrialRight.href = "/coin-store/intro/coin-right.svg?v=2";
+        biffleTrialRight.href = "/coin-store/intro/banner-coin-right.svg";
         document.head.appendChild(biffleTrialRight);
       }
       if (token) {
@@ -372,7 +372,7 @@
   }
 
   function biffleBannerHtml() {
-    return '<div style="height:81px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
+    return '<div style="height:136px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
   }
 
   function bifflePackRowHtml(bg, pill) {

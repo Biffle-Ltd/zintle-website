@@ -3,6 +3,7 @@ import {
   cachedPackHasCatalogTotals,
   isPurchasableCatalogPack,
   mapCatalogCoinPack,
+  markBannerCoinPack,
   type CatalogCoinPackRow,
 } from "./coinStoreOffer.ts";
 import { HOST } from "./host.ts";
@@ -25,14 +26,16 @@ export const mapCoinPack = (p: CoinPackApiRow): CoinStorePack =>
 type CoinPacksApiResponse = {
   success?: boolean;
   data?: CoinPackApiRow[];
+  highlighted_product_id?: unknown;
 };
 
 function parsePacksPayload(data: CoinPacksApiResponse): CoinStorePack[] | null {
   if (!data.success || !Array.isArray(data.data)) return null;
-  return data.data
+  const packs = data.data
     .filter((p) => p.is_active)
     .map((p) => mapCoinPack(p))
     .filter(isPurchasableCatalogPack);
+  return markBannerCoinPack(packs, data.highlighted_product_id);
 }
 
 function coinPacksCacheKey(

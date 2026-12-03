@@ -3,12 +3,9 @@ import {
   BiffleBalanceLabel,
   BiffleSectionTitle,
   BiffleStorePackRow,
+  HighlightedCoinBanner,
 } from "./BiffleStoreRows";
-import {
-  TrialBanner,
-  type CoinStorePack,
-  type SubscriptionPlan,
-} from "./CoinStoreMobile";
+import { type CoinStorePack, type SubscriptionPlan } from "./CoinStoreMobile";
 import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
@@ -19,10 +16,7 @@ import {
   type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
-import {
-  freeTrialToStorePack,
-  type VisibleFreeTrial,
-} from "../utils/freeTrialOffer";
+import { type VisibleFreeTrial } from "../utils/freeTrialOffer";
 
 export type QuickRechargePack = {
   id: number;
@@ -31,6 +25,7 @@ export type QuickRechargePack = {
   discountedPrice?: number;
   discountPercentage?: number;
   currencySymbol?: string;
+  isBannerPack?: boolean;
   tag?: string;
   highlight?: boolean;
   name?: string;
@@ -126,13 +121,16 @@ export const QuickRechargePopupBiffle = ({
       seen.add(pack.id);
       catalog.push(pack);
     }
-    const exclusive = catalog
-      .filter((pack) => pack.is_micropack)
-      .sort(byPrice);
-    const top = catalog.filter((pack) => !pack.is_micropack).sort(byPrice);
+    const bannerPack = catalog.find((pack) => pack.isBannerPack) ?? null;
+    const rows = bannerPack
+      ? catalog.filter((pack) => !pack.isBannerPack)
+      : catalog;
+    const exclusive = rows.filter((pack) => pack.is_micropack).sort(byPrice);
+    const top = rows.filter((pack) => !pack.is_micropack).sort(byPrice);
     const preview =
       offerLimit == null ? exclusive : exclusive.slice(0, offerLimit);
     return {
+      bannerPack,
       weeklies,
       preview,
       top: offerLimit == null ? top : [],
@@ -161,7 +159,9 @@ export const QuickRechargePopupBiffle = ({
       surface: StoreCardSurface;
       pack: { id: number; product_id?: string | null };
     }> = [];
-    if (freeTrial) cards.push({ surface: "trial", pack: { id: freeTrial.planId } });
+    if (sheet.bannerPack) {
+      cards.push({ surface: "coin", pack: sheet.bannerPack });
+    }
     for (const plan of sheet.weeklies) {
       cards.push({ surface: "weekly", pack: { id: plan.id } });
     }
@@ -200,8 +200,9 @@ export const QuickRechargePopupBiffle = ({
     onContinue(tagged);
   };
 
+  const bannerPack = sheet.bannerPack;
   const empty =
-    !freeTrial &&
+    bannerPack == null &&
     sheet.weeklies.length === 0 &&
     sheet.preview.length === 0 &&
     sheet.top.length === 0;
@@ -238,12 +239,12 @@ export const QuickRechargePopupBiffle = ({
           </p>
         ) : (
           <div className="flex flex-col gap-6">
-            {freeTrial && (
-              <TrialBanner
-                trial={freeTrial}
-                disabled={rowDisabled(storeCardKey("trial", { id: freeTrial.planId }))}
-                busyLabel={busyLabelFor(storeCardKey("trial", { id: freeTrial.planId }))}
-                onBuy={() => buy(freeTrialToStorePack(freeTrial), "trial")}
+            {bannerPack && (
+              <HighlightedCoinBanner
+                pack={bannerPack}
+                disabled={rowDisabled(storeCardKey("coin", bannerPack))}
+                busyLabel={busyLabelFor(storeCardKey("coin", bannerPack))}
+                onBuy={() => buy(bannerPack, "coin")}
               />
             )}
 

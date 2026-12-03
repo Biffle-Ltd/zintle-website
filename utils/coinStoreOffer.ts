@@ -168,6 +168,25 @@ export function formatCatalogNumber(amount: number): string {
   return negative ? `-${body}` : body;
 }
 
+/**
+ * Marks the one catalog pack whose `product_id` is `highlighted_product_id`.
+ * That pack is the top banner. It is not a discount and not a second copy of the row.
+ */
+export function markBannerCoinPack<T extends { product_id?: string }>(
+  packs: T[],
+  highlightedProductId: unknown,
+): Array<T & { isBannerPack?: boolean }> {
+  const id =
+    typeof highlightedProductId === "string" ? highlightedProductId.trim() : "";
+  if (!id) return packs;
+  let marked = false;
+  return packs.map((pack) => {
+    if (marked || pack.product_id !== id) return pack;
+    marked = true;
+    return { ...pack, isBannerPack: true };
+  });
+}
+
 /** A missing price must not survive as a cached ₹0 pack. */
 export function isPurchasableCatalogPack(pack: {
   id?: number;

@@ -1,4 +1,3 @@
-import { isBiffleOrganisationId } from "./organisationIdFromUrl";
 import {
   measurementIdForOrganisation,
   readAnalyticsUserId,
@@ -7,11 +6,10 @@ import {
 } from "./googleAnalyticsParams";
 
 const BIFFLE_APP_NAME = "biffle-analytics";
-const ZINTLE_APP_NAME = "zintle-analytics";
 
 type AnalyticsInstance = import("firebase/analytics").Analytics;
 
-const analyticsByAppName = new Map<string, Promise<AnalyticsInstance | null>>();
+let analyticsReady: Promise<AnalyticsInstance | null> | null = null;
 
 function readEnv(name: string): string {
   const env = import.meta.env as Record<string, string | undefined> | undefined;
@@ -69,21 +67,20 @@ function isAlreadyInitialized(err: unknown): boolean {
   );
 }
 
-function loadAnalytics(
-  appName: string,
-  measurementId: string,
-): Promise<AnalyticsInstance | null> {
-  const existing = analyticsByAppName.get(appName);
-  if (existing) return existing;
+function loadAnalytics(): Promise<AnalyticsInstance | null> {
+  if (analyticsReady) return analyticsReady;
 
-  const options = firebaseOptions(measurementId);
+  // One Firebase web app loads gtag. Events are then routed with send_to.
+  const bootstrapId =
+    readEnv("VITE_FIREBASE_MEASUREMENT_ID") ||
+    readEnv("VITE_FIREBASE_ZINTLE_MEASUREMENT_ID");
+  const options = firebaseOptions(bootstrapId);
   if (!options) {
-    const skipped = Promise.resolve(null);
-    analyticsByAppName.set(appName, skipped);
-    return skipped;
+    analyticsReady = Promise.resolve(null);
+    return analyticsReady;
   }
 
-  const ready = (async () => {
+  analyticsReady = (async () => {
     const { getApps, initializeApp } = await import("firebase/app");
     const { getAnalytics, initializeAnalytics, isSupported } = await import(
       "firebase/analytics"
@@ -95,8 +92,8 @@ function loadAnalytics(
       return null;
     }
     const app =
-      getApps().find((existingApp) => existingApp.name === appName) ??
-      initializeApp(options, appName);
+      getApps().find((existingApp) => existingApp.name === BIFFLE_APP_NAME) ??
+      initializeApp(options, BIFFLE_APP_NAME);
     try {
       return initializeAnalytics(app, { config: analyticsConfig() });
     } catch (err) {
@@ -107,9 +104,7 @@ function loadAnalytics(
     console.error("[google analytics] init failed", err);
     return null;
   });
-
-  analyticsByAppName.set(appName, ready);
-  return ready;
+  return analyticsReady;
 }
 
 function enqueueGoogleAnalyticsEventNow(args: {
@@ -121,9 +116,6 @@ function enqueueGoogleAnalyticsEventNow(args: {
   const measurementId = measurementIdFor(args.organisationId);
   if (!eventName || !measurementId) return;
 
-  const appName = isBiffleOrganisationId(args.organisationId)
-    ? BIFFLE_APP_NAME
-    : ZINTLE_APP_NAME;
   const userId = readAnalyticsUserId(args.params);
   const params = toGoogleAnalyticsParams(args.params);
   const location = pageLocation();
@@ -131,12 +123,24 @@ function enqueueGoogleAnalyticsEventNow(args: {
     params.page_location = location;
   }
 
-  void loadAnalytics(appName, measurementId)
+  void loadAnalytics()
     .then(async (analytics) => {
       if (!analytics) return;
       const { logEvent, setUserId } = await import("firebase/analytics");
       if (userId) setUserId(analytics, userId);
-      logEvent(analytics, eventName, params);
+      const gtag = (
+        window as Window & { gtag?: (...args: unknown[]) => void }
+      ).gtag;
+      // The shared Firebase web app is registered to the Biffle stream.
+      // Configure the organisation stream, then send only to that measurement id.
+      if (typeof gtag === "function") {
+        const location = pageLocation();
+        if (location) gtag("set", { page_location: location });
+        gtag("config", measurementId, { send_page_view: false });
+        gtag("event", eventName, { ...params, send_to: measurementId });
+        return;
+      }
+      logEvent(analytics, eventName, { ...params, send_to: measurementId });
     })
     .catch((err: unknown) => {
       console.error("[google analytics]", eventName, err);

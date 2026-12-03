@@ -22,7 +22,7 @@ export const MARKETING_ROUTE_META: RouteMeta[] = [
     path: "/pricing",
     title: "Plans & Pricing · Zintle",
     description:
-      "Start with a ₹1 trial, top up with coin packs, or go PRO. Pay the way India pays.",
+      "Start with a ₹2 trial, top up with coin packs, or go PRO. Pay the way India pays.",
   },
   {
     path: "/about",
@@ -70,7 +70,7 @@ export const MARKETING_ROUTE_META: RouteMeta[] = [
     path: "/refund",
     title: "Refund Policy · Zintle",
     description:
-      "When refunds apply for Zintle coins, PRO plans and the ₹1 trial.",
+      "When refunds apply for Zintle coins, PRO plans and the ₹2 trial.",
   },
   {
     path: "/child-safety-standards",

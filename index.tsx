@@ -1492,7 +1492,7 @@ const TrustStrip = ({ stats }: { stats: ZintlePublicStats | null }) => {
           <span className="lbl">Picks up where you left off</span>
         </div>
         <div className="znw-stat">
-          <span className="big">₹1</span>
+          <span className="big">₹2</span>
           <span className="lbl">trial to start</span>
         </div>
         <div className="znw-stat">
@@ -1587,7 +1587,7 @@ const HowItWorks = () => (
           [
             "4",
             "Pay as you go",
-            "Start with a ₹1 trial. Top up with UPI, or go PRO.",
+            "Start with a ₹2 trial. Top up with UPI, or go PRO.",
           ],
         ].map(([n, h, p]) => (
           <div key={n} className="znw-how-step">
@@ -2092,7 +2092,7 @@ const CoinSection = ({
         <div className="znw-price">
           <div className="znw-pc">
             <div className="znw-pname">Trial</div>
-            <div className="znw-pamt">₹1</div>
+            <div className="znw-pamt">₹2</div>
             <div className="znw-pdesc">Meet your first persona.</div>
             <ul>
               <li>
@@ -2222,7 +2222,7 @@ const PricingPage = ({
           Pay the way <span className="grad-text">India pays.</span>
         </h1>
         <p className="znw-lede">
-          Start with a ₹1 trial. Top up with small coin packs when a
+          Start with a ₹2 trial. Top up with small coin packs when a
           conversation is worth more, or go PRO when Zintle is part of your
           week.
         </p>

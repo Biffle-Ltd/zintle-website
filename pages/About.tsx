@@ -225,11 +225,11 @@ export const About = ({
               <div className="l">Always available</div>
             </div>
             <div className="znw-stat3">
-              <div className="n grad-text">1</div>
+              <div className="n grad-text">Unified</div>
               <div className="l">Wallet and memory across every topic</div>
             </div>
             <div className="znw-stat3">
-              <div className="n grad-text">₹1</div>
+              <div className="n grad-text">₹2</div>
               <div className="l">Trial to start</div>
             </div>
           </div>

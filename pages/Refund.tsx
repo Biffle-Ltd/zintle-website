@@ -24,8 +24,8 @@ export const Refund = () => (
           <p>PRO (weekly and monthly) fees are <strong>non-refundable</strong>, except where required by applicable law. Cancellation stops future charges but does not entitle you to a refund for the current billing cycle.</p>
           <h3>1.2 One-time purchases</h3>
           <p>Purchases such as coins, gifts and unlocked content are <strong>final and non-refundable</strong> — unless the transaction was fraudulent or unauthorized, or the Service was not delivered due to a technical error on our part.</p>
-          <h3>1.3 ₹1 trial &amp; promotional offers</h3>
-          <p>Zintle offers a ₹1 trial so you can meet your first persona. If you cancel before the trial ends, no further charges apply. Conversion after the trial follows the plan shown at sign-up.</p>
+          <h3>1.3 ₹2 trial &amp; promotional offers</h3>
+          <p>Zintle offers a ₹2 trial so you can meet your first persona. If you cancel before the trial ends, no further charges apply. Conversion after the trial follows the plan shown at sign-up.</p>
           <h3>1.4 Google Play purchases</h3>
           <p>Purchases made through Google Play follow Google Play&apos;s refund policy.</p>
         </section>

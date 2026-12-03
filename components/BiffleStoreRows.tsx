@@ -1,4 +1,5 @@
 import React from "react";
+import { catalogPriceDisplay, formatCatalogNumber } from "../utils/coinStoreOffer";
 import { BiffleCoinIcon } from "./BiffleCoinIcon";
 import type { CoinStorePack } from "./CoinStoreMobile";
 import { PressableCard } from "./PressableCard";
@@ -15,6 +16,16 @@ export function formatBiffleRupee(amount: number): string {
         maximumFractionDigits: 2,
       });
   return `₹${digits}`;
+}
+
+/** Prefix a server amount with the pack's own currency symbol. */
+export function formatBiffleAmount(amount: number, symbol: string): string {
+  return `${symbol}${formatCatalogNumber(amount)}`;
+}
+
+/** Percent as the server sent it. 10 stays 10. 10.91 stays 10.91. */
+export function formatBifflePercent(percent: number): string {
+  return formatCatalogNumber(percent);
 }
 
 export function formatBiffleCoins(n: number): string {
@@ -84,27 +95,45 @@ export function BiffleStorePackRow({
   busyLabel = null,
   onBuy,
 }: {
-  pack: Pick<CoinStorePack, "coins" | "price">;
+  pack: Pick<
+    CoinStorePack,
+    "coins" | "price" | "discountedPrice" | "discountPercentage" | "currencySymbol"
+  >;
   tone: BifflePackTone;
   disabled: boolean;
   busyLabel?: string | null;
   onBuy: () => void;
 }) {
+  const price = catalogPriceDisplay(pack);
   return (
     <PressableCard
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className={`flex h-16 w-full items-center justify-between rounded-2xl px-4 text-left ${ROW_BG[tone]}`}
+      className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${ROW_BG[tone]}`}
     >
-      <span className="flex min-w-0 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
         <BiffleCoinIcon className="h-7 w-7 shrink-0" />
         <span className="truncate">{formatBiffleCoins(pack.coins)}</span>
       </span>
-      <span
-        className={`ml-3 inline-flex h-8 min-w-[4.5rem] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold tabular-nums ${PILL[tone]}`}
-      >
-        {formatBiffleRupee(pack.price)}
+      <span className="flex max-w-[70%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
+        {price.percent != null ? (
+          <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#FEE2E2] px-1.5 text-[11px] font-semibold tabular-nums leading-none text-[#B91C1C]">
+            {formatBifflePercent(price.percent)}%
+            <span className="sr-only"> off</span>
+          </span>
+        ) : null}
+        {price.struck != null ? (
+          <span className="whitespace-nowrap text-[12px] font-medium tabular-nums leading-none text-[#6B7280] line-through">
+            <span className="sr-only">was </span>
+            {formatBiffleAmount(price.struck, price.symbol)}
+          </span>
+        ) : null}
+        <span
+          className={`inline-flex h-8 min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold tabular-nums ${PILL[tone]}`}
+        >
+          {formatBiffleAmount(price.main, price.symbol)}
+        </span>
       </span>
     </PressableCard>
   );

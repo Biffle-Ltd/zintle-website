@@ -9,6 +9,7 @@ import {
   type CoinStorePack,
   type SubscriptionPlan,
 } from "./CoinStoreMobile";
+import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
 import {
@@ -27,6 +28,9 @@ export type QuickRechargePack = {
   id: number;
   coins: number;
   price: number;
+  discountedPrice?: number;
+  discountPercentage?: number;
+  currencySymbol?: string;
   tag?: string;
   highlight?: boolean;
   name?: string;
@@ -114,8 +118,7 @@ export const QuickRechargePopupBiffle = ({
       subscriptionPlans,
       bannerPlanId: freeTrial?.planId,
     });
-    const byPrice = (a: QuickRechargePack, b: QuickRechargePack) =>
-      a.price - b.price || a.id - b.id;
+    const byPrice = compareCatalogPayPrice;
     const seen = new Set<number>();
     const catalog: QuickRechargePack[] = [];
     for (const pack of timerPack ? [timerPack, ...packs] : packs) {

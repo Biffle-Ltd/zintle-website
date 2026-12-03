@@ -6,6 +6,7 @@ import { QuickRechargePopupBiffle } from "./QuickRechargePopupBiffle";
 import { isBiffleOrganisationId } from "../utils/organisationIdFromUrl";
 import { fetchCoinPackDetails } from "../utils/coinPacksApi";
 import type { AfterCheckoutPollResult } from "../utils/coinCheckoutOptions";
+import { catalogPriceDisplay } from "../utils/coinStoreOffer";
 import {
   recommendLowestPackForOneMinute,
   type QuickRechargeCallContext,
@@ -102,7 +103,7 @@ export function WebCallQuickRechargeOverlay({
           grid.map((p) => ({
             id: p.id,
             coins: p.coins,
-            price: p.price,
+            price: isBiffle ? catalogPriceDisplay(p).main : p.price,
             name: p.name,
             isWeekly: false,
           })),

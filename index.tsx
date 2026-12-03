@@ -166,7 +166,7 @@ import {
   type PaymentGateway,
 } from "./utils/paymentGateway";
 import type { CreateOrderPixelOptions as BaseCreateOrderPixelOptions } from "./utils/coinCheckoutOptions";
-import { creditedCoinCount, packCardFigures } from "./utils/coinStoreOffer";
+import { catalogPriceDisplay, creditedCoinCount, packCardFigures } from "./utils/coinStoreOffer";
 import {
   APP_SHELL_DOCUMENT_TITLE,
   getRouteMeta,
@@ -897,15 +897,27 @@ const ZintleLogo = ({ h }: { h?: string }) => (
 const ZintleLogoSvg = ({ height = 26 }: { height?: number }) => (
   <span
     className="znw-brand"
-    style={{ height, gap: Math.round(height * 0.22) }}
+    style={{
+      height,
+      gap: Math.round(height * 0.22),
+      display: "inline-flex",
+      alignItems: "center",
+    }}
     aria-label="Zintle"
   >
-    <img src="/zintle-mark.png" alt="" />
+    <img
+      src="/zintle-mark.png"
+      alt=""
+      width={316}
+      height={348}
+      style={{ height, width: "auto", display: "block" }}
+    />
     <svg
       viewBox="168 0 761 149"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
+      style={{ height: Math.round(height * 0.78), width: "auto", display: "block" }}
     >
     <path
       d="M247.171 100.774C246.509 101.4 246.952 102.515 247.864 102.515H308.294C310.976 102.515 312.911 105.083 312.171 107.661L305.114 132.263C304.618 133.992 303.036 135.184 301.237 135.184H179.718C176.068 135.184 174.295 130.723 176.949 128.217L261.616 48.2894C262.28 47.663 261.836 46.5477 260.924 46.5477H200.406C197.726 46.5477 195.791 43.9816 196.528 41.4046L203.592 16.7149C204.087 14.9839 205.669 13.7908 207.47 13.7908H329C332.648 13.7908 334.422 18.2481 331.772 20.7548L247.171 100.774Z"
@@ -3318,7 +3330,7 @@ const CoinsPage = ({
           coinPack: {
             id: packageToUse.id,
             name: packageToUse.name,
-            price: packageToUse.price,
+            price: catalogPriceDisplay(packageToUse).main,
             coins: packageToUse.coins,
             bonus_coins: packageToUse.bonus_coins ?? 0,
           },

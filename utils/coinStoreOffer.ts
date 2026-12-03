@@ -28,6 +28,9 @@ export type CatalogCoinPackRow = {
   id?: number;
   coin_value?: number | string;
   amount?: number | string;
+  discounted_price?: number | string;
+  discount_percentage?: number | string;
+  currency_symbol?: string;
   bonus_coins?: number | string;
   total_coins?: number | string;
   base_coins?: number | string;
@@ -50,10 +53,17 @@ export function mapCatalogCoinPack(p: CatalogCoinPackRow): CoinStorePack {
   const totalCoins = apiNumber(p.total_coins);
   const bonusCoins = apiNumber(p.bonus_coins) ?? 0;
   const explicitBase = apiNumber(p.base_coins ?? p.base_coin_value);
+  const discountedPrice = apiNumber(p.discounted_price);
+  const discountPercentage = apiNumber(p.discount_percentage);
+  const currencySymbol =
+    typeof p.currency_symbol === "string" ? p.currency_symbol.trim() : "";
   return {
     id: p.id as number,
     coins: coinValue,
     price: apiNumber(p.amount) ?? Number.NaN,
+    ...(discountedPrice != null ? { discountedPrice } : {}),
+    ...(discountPercentage != null ? { discountPercentage } : {}),
+    ...(currencySymbol ? { currencySymbol } : {}),
     bonus: bonusCoins,
     bonus_coins: bonusCoins,
     ...(explicitBase != null
@@ -80,6 +90,71 @@ export function mapCatalogCoinPack(p: CatalogCoinPackRow): CoinStorePack {
         : undefined,
     highlight: p.isBonusPack || false,
   };
+}
+
+export type CatalogPriceDisplay = {
+  /** Price the row shows as the main number. */
+  main: number;
+  symbol: string;
+  /** Original `amount`, struck through only while a sale price is showing. */
+  struck: number | null;
+  /** `discount_percentage` as sent. Null when there is no sale badge. */
+  percent: number | null;
+};
+
+/**
+ * Sale treatment uses the server fields as they arrived.
+ * `discounted_price` above 0 is the price shown. Otherwise the row shows
+ * `amount` alone. The percent is never derived from the two prices.
+ */
+export function catalogPriceDisplay(pack: {
+  price: number;
+  discountedPrice?: number;
+  discountPercentage?: number;
+  currencySymbol?: string;
+}): CatalogPriceDisplay {
+  const discounted = pack.discountedPrice;
+  const onSale =
+    typeof discounted === "number" &&
+    Number.isFinite(discounted) &&
+    discounted > 0;
+  const percent = pack.discountPercentage;
+  const list = Number(pack.price);
+  const symbol = pack.currencySymbol?.trim();
+  return {
+    main: onSale ? discounted : list,
+    symbol: symbol ? symbol : "₹",
+    struck: onSale && Number.isFinite(list) ? list : null,
+    percent:
+      onSale && typeof percent === "number" && Number.isFinite(percent)
+        ? percent
+        : null,
+  };
+}
+
+/**
+ * Order coin rows by the price on the pill. A sale sorts by
+ * `discounted_price`; every other pack sorts by `amount`.
+ */
+export function compareCatalogPayPrice(
+  a: { id: number; price: number; discountedPrice?: number },
+  b: { id: number; price: number; discountedPrice?: number },
+): number {
+  const pay = (pack: { price: number; discountedPrice?: number }) => {
+    const main = catalogPriceDisplay(pack).main;
+    return Number.isFinite(main) ? main : Number.POSITIVE_INFINITY;
+  };
+  return pay(a) - pay(b) || a.id - b.id;
+}
+
+/** Shortest server number, with Indian grouping on the whole part. */
+export function formatCatalogNumber(amount: number): string {
+  if (!Number.isFinite(amount)) return "0";
+  const negative = amount < 0;
+  const [whole, frac] = Math.abs(amount).toString().split(".");
+  const grouped = Number(whole).toLocaleString("en-IN");
+  const body = frac ? `${grouped}.${frac}` : grouped;
+  return negative ? `-${body}` : body;
 }
 
 /** A missing price must not survive as a cached ₹0 pack. */

@@ -9,6 +9,7 @@ import {
   type CoinStorePack,
   type SubscriptionPlan,
 } from "./CoinStoreMobile";
+import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import {
   storeCardKey,
   storeWeeklyPlans,
@@ -78,8 +79,7 @@ export const CoinStoreMobileBiffle = ({
   );
 
   const offers = useMemo(() => {
-    const byPrice = (a: CoinStorePack, b: CoinStorePack) =>
-      a.price - b.price || a.id - b.id;
+    const byPrice = compareCatalogPayPrice;
     const seen = new Set<number>();
     const all: CoinStorePack[] = [];
     for (const pack of [timerPack, ...exclusiveDeals, ...topPlans]) {

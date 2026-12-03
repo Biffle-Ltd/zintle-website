@@ -37,6 +37,12 @@ export type CoinStorePack = {
   id: number;
   coins: number;
   price: number;
+  /** Server sale price. The row shows it only when this is greater than 0. */
+  discountedPrice?: number;
+  /** Server percent off. Shown as sent. Not derived from the two prices. */
+  discountPercentage?: number;
+  /** Prefix for both the list price and the sale price. */
+  currencySymbol?: string;
   bonus_coins?: number;
   bonus?: number;
   /** Paid coins when the catalog separates them from `coins`. */

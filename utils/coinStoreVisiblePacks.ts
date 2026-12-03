@@ -1,5 +1,6 @@
 import type { CoinStorePack, SubscriptionPlan } from "../components/CoinStoreMobile";
 import {
+  catalogPriceDisplay,
   comparePackPrice,
   packCardFigures,
   splitCoinStoreOffers,
@@ -165,6 +166,7 @@ export function toCoinPackForAnalytics(
     | "id"
     | "coins"
     | "price"
+    | "discountedPrice"
     | "name"
     | "bonus_coins"
     | "bonus"
@@ -182,7 +184,7 @@ export function toCoinPackForAnalytics(
     id: pack.id,
     name: pack.name,
     coins: pack.coins,
-    price: pack.price,
+    price: catalogPriceDisplay(pack).main,
     bonus_coins: figures ? figures.free : (pack.bonus_coins ?? 0),
     ...(figures
       ? {

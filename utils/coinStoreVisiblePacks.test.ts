@@ -12,6 +12,7 @@ import {
   samePendingPurchase,
   storeCardKey,
   storeWeeklyPlans,
+  toCoinPackForAnalytics,
 } from "./coinStoreVisiblePacks.ts";
 
 function pack(
@@ -347,6 +348,25 @@ describe("catalog coins that share a plan id", () => {
     );
     assert.equal(isTrialBannerPurchase({ id: 16 }, 16), true);
     assert.equal(isTrialBannerPurchase({ id: 8 }, 16), false);
+  });
+});
+
+describe("toCoinPackForAnalytics", () => {
+  it("reports the sale price the user pays and leaves the list price for a pack that is not on sale", () => {
+    assert.equal(
+      toCoinPackForAnalytics({
+        id: 11,
+        coins: 160,
+        price: 55,
+        discountedPrice: 49,
+      }).price,
+      49,
+    );
+    assert.equal(
+      toCoinPackForAnalytics({ id: 10, coins: 240, price: 79, discountedPrice: 0 })
+        .price,
+      79,
+    );
   });
 });
 

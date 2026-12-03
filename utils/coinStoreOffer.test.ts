@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   cachedPackHasCatalogTotals,
+  catalogPriceDisplay,
+  compareCatalogPayPrice,
+  formatCatalogNumber,
   isPurchasableCatalogPack,
   mapCatalogCoinPack,
   orderedOfferPacks,
@@ -107,6 +110,118 @@ describe("mapCatalogCoinPack", () => {
     assert.deepEqual(packCardFigures(pack), {
       coins: 15000,
       free: 0,
+      percent: null,
+    });
+  });
+
+  it("keeps the server sale fields and does not treat a highlight id as a discount", () => {
+    const row = {
+      id: 11,
+      coin_value: 160,
+      amount: 55,
+      discounted_price: 49,
+      discount_percentage: 10.91,
+      currency_symbol: "₹",
+      highlighted_product_id: "coin_49",
+    };
+    const pack = mapCatalogCoinPack(row);
+    assert.equal(pack.price, 55);
+    assert.equal(pack.discountedPrice, 49);
+    assert.equal(pack.discountPercentage, 10.91);
+    assert.equal(pack.currencySymbol, "₹");
+    assert.deepEqual(catalogPriceDisplay(pack), {
+      main: 49,
+      symbol: "₹",
+      struck: 55,
+      percent: 10.91,
+    });
+  });
+
+  it("reads decimal strings without padding and ignores a blank currency symbol", () => {
+    const pack = mapCatalogCoinPack({
+      id: 11,
+      coin_value: 160,
+      amount: "55.00",
+      discounted_price: "49.00",
+      discount_percentage: "10.91",
+      currency_symbol: "   ",
+    });
+    assert.equal(pack.price, 55);
+    assert.equal(pack.discountedPrice, 49);
+    assert.equal(pack.discountPercentage, 10.91);
+    assert.equal(pack.currencySymbol, undefined);
+    assert.deepEqual(catalogPriceDisplay(pack), {
+      main: 49,
+      symbol: "₹",
+      struck: 55,
+      percent: 10.91,
+    });
+    assert.equal(formatCatalogNumber(pack.discountPercentage), "10.91");
+    assert.equal(formatCatalogNumber(4999), "4,999");
+  });
+
+  it("strikes the list price when a sale has no percent", () => {
+    const pack = mapCatalogCoinPack({
+      id: 12,
+      coin_value: 90,
+      amount: 29,
+      discounted_price: "19.50",
+      currency_symbol: "₹",
+    });
+    assert.equal(pack.discountPercentage, undefined);
+    assert.deepEqual(catalogPriceDisplay(pack), {
+      main: 19.5,
+      symbol: "₹",
+      struck: 29,
+      percent: null,
+    });
+    assert.equal(formatCatalogNumber(19.5), "19.5");
+  });
+
+  it("sorts a sale by the price the user pays", () => {
+    const sale = mapCatalogCoinPack({
+      id: 2,
+      coin_value: 200,
+      amount: 100,
+      discounted_price: 40,
+    });
+    const plain = mapCatalogCoinPack({
+      id: 1,
+      coin_value: 160,
+      amount: 79,
+    });
+    assert.deepEqual([plain, sale].sort(compareCatalogPayPrice).map((p) => p.id), [
+      2, 1,
+    ]);
+  });
+
+  it("shows the list price alone when the sale price is missing or not above zero", () => {
+    const zero = mapCatalogCoinPack({
+      id: 4,
+      coin_value: 100,
+      amount: 29,
+      discounted_price: "0.00",
+      discount_percentage: 10,
+      currency_symbol: "₹",
+    });
+    assert.equal(zero.discountedPrice, 0);
+    assert.deepEqual(catalogPriceDisplay(zero), {
+      main: 29,
+      symbol: "₹",
+      struck: null,
+      percent: null,
+    });
+    const missing = mapCatalogCoinPack({
+      id: 5,
+      coin_value: 100,
+      amount: 79,
+    });
+    assert.equal(missing.discountedPrice, undefined);
+    assert.equal(missing.discountPercentage, undefined);
+    assert.deepEqual(catalogPriceDisplay(missing), {
+      main: 79,
+      symbol: "₹",
+      struck: null,
       percent: null,
     });
   });

@@ -506,7 +506,12 @@ export function SequencedIntroCard({
         busyLabel={busyLabel}
         className="relative flex min-h-[96px] w-full shrink-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-6 py-3 text-center font-figtree text-white"
       >
-        <span className="text-[15px] font-semibold leading-none">Exclusive Offer</span>
+        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1.5 text-[15px] font-semibold leading-none">
+          {badge ? (
+            <span className="whitespace-nowrap text-[#FFE08A]">{badge} off</span>
+          ) : null}
+          <span className="whitespace-nowrap">Exclusive Offer</span>
+        </span>
         <span className="text-[16px] font-semibold leading-none">
           <span className="font-extrabold">{formatCoins(card.pack.coins)}</span>
           {" Coins for "}
@@ -522,15 +527,8 @@ export function SequencedIntroCard({
             </span>
           ) : null}
         </span>
-        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
-          {badge ? (
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#FFE08A] px-2.5 py-1 text-[14px] font-extrabold leading-none text-[#7A2E00]">
-              {badge} off
-            </span>
-          ) : null}
-          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[12px] font-semibold leading-none tracking-wide">
-            {countdown}
-          </span>
+        <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide">
+          {countdown}
         </span>
       </PressableCard>
     );

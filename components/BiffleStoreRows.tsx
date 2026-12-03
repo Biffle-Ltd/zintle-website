@@ -146,8 +146,13 @@ export function HighlightedCoinBanner({
         className="pointer-events-none absolute -bottom-1 -right-8 h-[108px] w-auto max-w-none"
       />
       <span className="relative z-[1] flex w-full min-w-0 max-w-full flex-col items-center gap-1 text-center">
-        <span className="text-[15px] font-semibold leading-none tracking-wide">
-          Exclusive Offer
+        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1.5 text-[15px] font-semibold leading-none tracking-wide">
+          {badge ? (
+            <span className="whitespace-nowrap text-[#FFE08A]">
+              {badge} off
+            </span>
+          ) : null}
+          <span className="whitespace-nowrap">Exclusive Offer</span>
         </span>
         <span className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
           <span className="inline-flex items-center gap-1">
@@ -167,15 +172,8 @@ export function HighlightedCoinBanner({
             ) : null}
           </span>
         </span>
-        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
-          {badge ? (
-            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#FFE08A] px-2.5 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
-              {badge} off
-            </span>
-          ) : null}
-          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#1A1208]/55 px-2.5 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
-            {clock.hours} H : {clock.minutes} M
-          </span>
+        <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
+          {clock.hours} H : {clock.minutes} M
         </span>
       </span>
     </PressableCard>

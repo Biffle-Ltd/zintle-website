@@ -107,6 +107,17 @@ import {
 } from "./utils/quickRecharge";
 import { HOST } from "./utils/host";
 import {
+  formatPublicCount,
+  formatStatsAsOf,
+  parsePublicStats,
+  zintleStatsUrl,
+  type ZintlePublicStats,
+} from "./utils/zintleStats";
+import {
+  getLoginContactForOrganisation,
+  maskLoginPhone,
+} from "./utils/loginContactStorage";
+import {
   clearCachedUserDetails,
   fetchUserDetails,
   firstActiveLanguageCode,
@@ -940,6 +951,34 @@ const GooglePlayIcon = ({ size = "sm" }: { size?: "sm" | "lg" }) => {
 
 // --- Components ---
 
+const AccountPhone = ({ organisationId }: { organisationId: string }) => {
+  const contact = getLoginContactForOrganisation(organisationId);
+  const [masked, setMasked] = useState(() =>
+    contact ? maskLoginPhone(contact.countryCode, contact.phone) : "",
+  );
+
+  useEffect(() => {
+    if (masked) return;
+    const token = getJwtFromStorage(organisationId);
+    if (!token) return;
+    const controller = new AbortController();
+    fetchUserDetails(token, organisationId, controller.signal)
+      .then((details) => {
+        const phone =
+          details.phone_number != null ? String(details.phone_number) : "";
+        const code =
+          details.country_code != null ? String(details.country_code) : "91";
+        const next = maskLoginPhone(code, phone);
+        if (next) setMasked(next);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [organisationId, masked]);
+
+  if (!masked) return null;
+  return <div className="ph">{masked}</div>;
+};
+
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? "auto"
@@ -950,11 +989,13 @@ const Header = ({
   setShowCoins,
   isLoggedIn,
   onLogout,
+  organisationId = DEFAULT_ORGANISATION_ID,
 }: {
   setShowLogin: (v: boolean) => void;
   setShowCoins: (v: boolean) => void;
   isLoggedIn?: boolean;
   onLogout?: () => void;
+  organisationId?: string;
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -995,15 +1036,20 @@ const Header = ({
 
   const navTo = (destination: string) => {
     closeNav();
-    if (destination === "explore" || destination === "pricing") {
-      if (location.pathname === "/" && location.hash === `#${destination}`) {
-        document.getElementById(destination)?.scrollIntoView({
+    if (destination === "explore") {
+      if (location.pathname === "/" && location.hash === "#explore") {
+        document.getElementById("explore")?.scrollIntoView({
           behavior: scrollBehavior(),
           block: "start",
         });
         return;
       }
-      navigate({ pathname: "/", hash: destination });
+      navigate({ pathname: "/", hash: "explore" });
+      return;
+    }
+    if (destination === "pricing") {
+      navigate("/pricing");
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
       return;
     }
     if (destination === "home") {
@@ -1018,8 +1064,9 @@ const Header = ({
   const isActive = (dest: string) => {
     if (dest === "home")
       return location.pathname === "/" && location.hash === "";
-    if (dest === "explore" || dest === "pricing")
-      return location.pathname === "/" && location.hash === `#${dest}`;
+    if (dest === "explore")
+      return location.pathname === "/" && location.hash === "#explore";
+    if (dest === "pricing") return location.pathname === "/pricing";
     return location.pathname === "/" + dest;
   };
 
@@ -1109,27 +1156,27 @@ const Header = ({
                 className="znw-user-pill"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-label="Account menu"
+                aria-expanded={menuOpen}
               >
-                <span className="znw-user-ava">+</span>
-                <span className="znw-user-who">Account</span>
                 <svg
-                  className="znw-user-cv"
-                  width="14"
-                  height="14"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
+                  stroke="#fff"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <polyline points="6 9 12 15 18 9" />
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
                 </svg>
               </button>
               <div className={`znw-user-menu${menuOpen ? " open" : ""}`}>
                 <div className="znw-user-mhead">
                   <div className="mn">Account</div>
+                  <AccountPhone organisationId={organisationId} />
                 </div>
                 <button
                   className="znw-user-mitem danger"
@@ -1209,299 +1256,110 @@ const Header = ({
   );
 };
 
+const HERO_SHOT = "/hero-app.webp";
+
 const PhoneMockup = () => (
   <div className="znw-phone-stage">
-    <div className="znw-glow-blob" />
-    <div className="znw-phone">
-      <div className="znw-phone-notch" />
-      {/* Top bar */}
-      <div className="znw-phone-top">
-        <svg
-          style={{ height: 15 }}
-          viewBox="0 0 929 149"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M61.9884 57.3567C63.6957 55.4976 66.7715 57.0354 66.3087 59.5168L59.5401 95.803C59.3712 96.7088 59.9053 97.5979 60.7843 97.8743L119.165 116.219C122.411 117.239 122.75 121.697 119.696 123.197L71.2608 146.966C67.5149 148.804 63.2044 149.127 59.2267 147.866L2.63194 129.928C0.00512896 129.095 -0.869374 125.817 0.994248 123.787L61.9884 57.3567ZM63.8722 1.65747C67.618 -0.18081 71.9287 -0.503525 75.9064 0.757078L132.501 18.6956C135.128 19.5281 136.002 22.8063 134.139 24.8362L73.1456 91.2668C71.4384 93.1262 68.3626 91.5891 68.8253 89.1077L75.5939 52.8206C75.7626 51.9147 75.2278 51.0255 74.3487 50.7493L15.9679 32.4045C12.7221 31.3846 12.3833 26.9259 15.4376 25.427L63.8722 1.65747Z"
-            fill="white"
-          />
-          <path
-            d="M247.171 100.774C246.509 101.4 246.952 102.515 247.864 102.515H308.294C310.976 102.515 312.911 105.083 312.171 107.661L305.114 132.263C304.618 133.992 303.036 135.184 301.237 135.184H179.718C176.068 135.184 174.295 130.723 176.949 128.217L261.616 48.2894C262.28 47.663 261.836 46.5477 260.924 46.5477H200.406C197.726 46.5477 195.791 43.9816 196.528 41.4046L203.592 16.7149C204.087 14.9839 205.669 13.7908 207.47 13.7908H329C332.648 13.7908 334.422 18.2481 331.772 20.7548L247.171 100.774Z"
-            fill="white"
-          />
-          <path
-            d="M326.366 135.184C323.684 135.184 321.749 132.615 322.489 130.037L355.032 16.7111C355.528 14.982 357.11 13.7908 358.909 13.7908H383.889C386.57 13.7908 388.505 16.3578 387.767 18.9351L355.306 132.261C354.811 133.992 353.229 135.184 351.429 135.184H326.366Z"
-            fill="white"
-          />
-          <path
-            d="M535.973 14.9013C535.902 14.9774 535.85 15.0689 535.822 15.1686L502.195 132.264C501.699 133.993 500.117 135.184 498.318 135.184H473.342C470.66 135.184 468.725 132.615 469.466 130.037L486.906 69.3401C487.197 68.3259 485.932 67.602 485.205 68.3671L422.934 133.928C422.173 134.73 421.116 135.184 420.01 135.184H388.822C386.14 135.184 384.205 132.615 384.945 130.037L417.487 16.7111C417.984 14.982 419.565 13.7908 421.364 13.7908H446.347C449.027 13.7908 450.962 16.3567 450.225 18.9338L432.509 80.8624C432.219 81.8768 433.484 82.5992 434.21 81.8336L497.536 15.049C498.298 14.2457 499.356 13.7908 500.463 13.7908H535.488C536.065 13.7908 536.365 14.4785 535.973 14.9013Z"
-            fill="white"
-          />
-          <path
-            d="M590.946 47.4834C591.13 46.8391 590.646 46.1974 589.976 46.1974H551.294C548.614 46.1974 546.679 43.6313 547.416 41.0543L554.48 16.3646C554.975 14.6336 556.557 13.4404 558.358 13.4404H674.163C676.843 13.4404 678.778 16.0065 678.041 18.5835L670.977 43.2732C670.482 45.0042 668.9 46.1974 667.099 46.1974H625.531C625.081 46.1974 624.686 46.4951 624.562 46.9272L600.036 132.265C599.539 133.993 597.958 135.184 596.159 135.184H571.178C568.497 135.184 566.562 132.617 567.3 130.04L590.946 47.4834Z"
-            fill="white"
-          />
-          <path
-            d="M704.954 99.9431C704.586 101.232 705.553 102.515 706.893 102.515H774.714C777.396 102.515 779.331 105.083 778.591 107.661L771.534 132.263C771.038 133.992 769.456 135.184 767.656 135.184H666.744C664.062 135.184 662.127 132.615 662.867 130.038L695.497 16.3611C695.994 14.6319 697.575 13.4404 699.374 13.4404H724.356C727.037 13.4404 728.971 16.0066 728.234 18.5837L704.954 99.9431Z"
-            fill="white"
-          />
-          <path
-            d="M818.825 16.3611C819.321 14.6319 820.903 13.4404 822.702 13.4404H923.532C926.213 13.4404 928.148 16.0065 927.41 18.5835L920.347 43.2732C919.852 45.0042 918.269 46.1974 916.469 46.1974H845.177C844.279 46.1974 843.489 46.7906 843.24 47.6527L840.905 55.7058C840.531 56.9959 841.499 58.2841 842.842 58.2841H910.657C913.338 58.2841 915.273 60.8502 914.535 63.4272L907.472 88.1169C906.977 89.8479 905.394 91.0411 903.594 91.0411H832.312C831.41 91.0411 830.617 91.6409 830.371 92.5097L828.27 99.9497C827.907 101.237 828.874 102.515 830.211 102.515H898.041C900.723 102.515 902.658 105.083 901.918 107.661L894.861 132.263C894.365 133.992 892.783 135.184 890.984 135.184H790.071C787.389 135.184 785.454 132.615 786.194 130.038L818.825 16.3611Z"
-            fill="white"
-          />
-        </svg>
-        <div className="znw-phone-coins">
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4l2 2" />
-          </svg>
-          Z 10
-        </div>
-      </div>
-      {/* Category chips */}
-      <div className="znw-phone-chips">
-        <span className="znw-pchip on">All</span>
-        <span className="znw-pchip">✨ Astrology</span>
-        <span className="znw-pchip">🃏 Tarot</span>
-        <span className="znw-pchip">💞 Relations</span>
-      </div>
-      {/* Cards grid */}
-      <div className="znw-phone-grid">
-        <div
-          className="znw-pcard"
-          style={{ gridColumn: "1 / -1", height: 160 }}
-        >
-          <div
-            className="znw-pcard-bg"
-            style={{
-              background: "linear-gradient(135deg,#4B1B7E,#1a3060)",
-              height: "100%",
-              width: "100%",
-            }}
-          />
-          <div className="scrim" />
-          <div
-            style={{
-              position: "absolute",
-              top: 7,
-              left: 9,
-              background: "linear-gradient(135deg,#F44876,#FF7000)",
-              fontSize: 9,
-              fontWeight: 700,
-              color: "#fff",
-              padding: "3px 8px",
-              borderRadius: 20,
-              zIndex: 2,
-            }}
-          >
-            Featured
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              top: 7,
-              right: 9,
-              background: "#1FAE55",
-              fontSize: 9,
-              fontWeight: 700,
-              color: "#fff",
-              padding: "3px 8px",
-              borderRadius: 20,
-              zIndex: 2,
-            }}
-          >
-            Live
-          </div>
-          <div className="meta">
-            <div className="nm">
-              Reva{" "}
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 500,
-                  color: "rgba(255,255,255,.7)",
-                }}
-              >
-                Vedic Astrologer
-              </span>
-            </div>
-            <div className="rt">⭐ 4.8</div>
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              bottom: 10,
-              right: 10,
-              width: 34,
-              height: 34,
-              borderRadius: "50%",
-              background: "linear-gradient(135deg,#F44876,#FF7000)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 2,
-            }}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="2.5"
-              aria-hidden="true"
-            >
-              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-            </svg>
-          </div>
-        </div>
-        <div className="znw-pcard" style={{ height: 130 }}>
-          <div
-            className="znw-pcard-bg"
-            style={{
-              background: "linear-gradient(135deg,#1a3060,#2d1b6e)",
-              height: "100%",
-              width: "100%",
-            }}
-          />
-          <div className="scrim" />
-          <div className="live">
-            <span className="d" />
-            Live
-          </div>
-          <div className="meta">
-            <div className="nm">Ruhi</div>
-            <div className="rt">Storyteller</div>
-          </div>
-        </div>
-        <div className="znw-pcard" style={{ height: 130 }}>
-          <div
-            className="znw-pcard-bg"
-            style={{
-              background: "linear-gradient(135deg,#2e1060,#1a3060)",
-              height: "100%",
-              width: "100%",
-            }}
-          />
-          <div className="scrim" />
-          <div
-            style={{
-              position: "absolute",
-              top: 7,
-              right: 7,
-              background: "#E0322F",
-              fontSize: 8,
-              fontWeight: 700,
-              color: "#fff",
-              padding: "2px 7px",
-              borderRadius: 20,
-              zIndex: 2,
-            }}
-          >
-            Offline
-          </div>
-          <div className="meta">
-            <div className="nm">Disha</div>
-            <div className="rt">Wellness Coach</div>
-          </div>
-        </div>
-      </div>
-      {/* Bottom nav */}
-      <div className="znw-phone-nav">
-        {[
-          {
-            icon: (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" />
-              </svg>
-            ),
-            on: true,
-          },
-          {
-            icon: (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-              </svg>
-            ),
-            on: false,
-          },
-          {
-            icon: (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
-              </svg>
-            ),
-            on: false,
-          },
-          {
-            icon: (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-            ),
-            on: false,
-          },
-        ].map((item, i) => (
-          <div key={i} className={`ni${item.on ? " on" : ""}`}>
-            {item.icon}
-          </div>
-        ))}
-      </div>
-    </div>
+    <img
+      className="znw-hero-shot"
+      src={HERO_SHOT}
+      alt="The Zintle app, open on Explore with live AI personas"
+      width={597}
+      height={1024}
+      decoding="async"
+      fetchPriority="high"
+    />
   </div>
 );
 
+const RunningCount = ({ count }: { count: number }) => {
+  const finalLabel = formatPublicCount(count);
+  const [label, setLabel] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? finalLabel
+      : "0",
+  );
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || count <= 0) {
+      setLabel(finalLabel);
+      return;
+    }
+    const start = performance.now();
+    const duration = 1300;
+    let frame = 0;
+    let last = "";
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      const shown = progress === 1 ? count : Math.floor(count * eased);
+      const next = formatPublicCount(shown);
+      if (next !== last) {
+        last = next;
+        setLabel(next);
+      }
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [count, finalLabel]);
+
+  return (
+    <span className="n grad-text" aria-label={finalLabel}>
+      <span aria-hidden="true">{label}</span>
+    </span>
+  );
+};
+
+const useZintlePublicStats = () => {
+  const [stats, setStats] = useState<ZintlePublicStats | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(zintleStatsUrl(HOST), { signal: controller.signal, credentials: "omit" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const parsed = parsePublicStats(await response.json());
+        if (parsed) setStats(parsed);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  return stats;
+};
+
+const HeroStatCards = ({ stats }: { stats: ZintlePublicStats | null }) => {
+  if (!stats) return null;
+  const items = [
+    { count: stats.conversations, label: "conversations" },
+    { count: stats.people, label: "people" },
+  ].flatMap((item) =>
+    item.count != null && formatPublicCount(item.count)
+      ? [{ count: item.count, label: item.label }]
+      : [],
+  );
+  if (items.length === 0) return null;
+  const asOf = formatStatsAsOf(stats.asOf);
+  return (
+    <div className="znw-hero-stats" title={asOf ? `Through ${asOf}` : undefined}>
+      {items.map(({ count, label }) => (
+        <div key={label} className="znw-hero-stat">
+          <RunningCount count={count} />
+          <span className="l">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const Hero = ({
   setShowLogin,
+  stats,
 }: {
   setShowLogin: (v: boolean) => void;
   setShowCoins: (v: boolean) => void;
+  stats: ZintlePublicStats | null;
 }) => (
   <header className="znw-hero-wrap">
     <div className="znw-wrap znw-hero-grid">
@@ -1543,24 +1401,71 @@ const Hero = ({
               <small>GET IT ON</small>
               <strong>Google Play</strong>
             </span>
-          </a>
+            </a>
         </div>
-        <div className="znw-store-note">
-          <span>
-            <b>Hindi, English</b> &amp; Hinglish
-          </span>
-          <span>
-            <b>24×7</b> · always there
-          </span>
-          <span>
-            <b>₹1</b> trial to start
-          </span>
-        </div>
+        <HeroStatCards stats={stats} />
       </div>
       <PhoneMockup />
     </div>
   </header>
 );
+
+const TrustStrip = ({ stats }: { stats: ZintlePublicStats | null }) => {
+  const personas =
+    stats?.livePersonas != null ? formatPublicCount(stats.livePersonas) : "";
+  return (
+    <div className="znw-wrap znw-trust-strip">
+      <div className="znw-trust">
+        <div className="znw-stat">
+          <span className="big">Trained</span>
+          <span className="lbl">Skill-trained personas, not generic chatbots</span>
+        </div>
+        <div className="znw-stat">
+          <span className="big">Remembers</span>
+          <span className="lbl">Picks up where you left off</span>
+        </div>
+        <div className="znw-stat">
+          <span className="big">Your language</span>
+          <span className="lbl">Hindi, English and Hinglish, with more coming</span>
+        </div>
+        <div className="znw-stat">
+          <span className="big">24×7</span>
+          <span className="lbl">Judgement-free, any hour</span>
+        </div>
+        <div className="znw-stat">
+          <span className="big">₹1</span>
+          <span className="lbl">trial to start</span>
+        </div>
+        {personas && (
+          <div className="znw-stat">
+            <span className="big">{personas}</span>
+            <span className="lbl">personas to talk to</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const HomeLead = ({
+  setShowLogin,
+  setShowCoins,
+}: {
+  setShowLogin: (v: boolean) => void;
+  setShowCoins: (v: boolean) => void;
+}) => {
+  const stats = useZintlePublicStats();
+  return (
+    <>
+      <Hero
+        setShowLogin={setShowLogin}
+        setShowCoins={setShowCoins}
+        stats={stats}
+      />
+      <TrustStrip stats={stats} />
+    </>
+  );
+};
 
 const ExploreSection = () => (
   <section id="explore" className="znw-explore">
@@ -2071,11 +1976,13 @@ const CoinSection = ({
   setShowLogin,
   coinPacks,
   organisationId = DEFAULT_ORGANISATION_ID,
+  showIntro = true,
 }: {
   setShowCoins: (v: boolean) => void;
   setShowLogin: (v: boolean) => void;
   coinPacks: CoinStorePack[];
   organisationId?: string;
+  showIntro?: boolean;
 }) => {
   const isLoggedIn = !!getJwtFromStorage(organisationId);
   const smallestPackPrice = coinPacks
@@ -2110,13 +2017,15 @@ const CoinSection = ({
   return (
     <section id="pricing" className="znw-pricing">
       <div className="znw-wrap">
-        <div className="znw-sec-head">
-          <div className="znw-sec-tag grad-text">Simple, micro-priced</div>
-          <h2 className="znw-sec-title">Pay the way India pays</h2>
-          <p className="znw-sec-sub">
-            No big upfront plans. Small top-ups when you need them.
-          </p>
-        </div>
+        {showIntro && (
+          <div className="znw-sec-head">
+            <div className="znw-sec-tag grad-text">Simple, micro-priced</div>
+            <h2 className="znw-sec-title">Pay the way India pays</h2>
+            <p className="znw-sec-sub">
+              No big upfront plans. Small top-ups when you need them.
+            </p>
+          </div>
+        )}
         <div className="znw-price">
           <div className="znw-pc">
             <div className="znw-pname">Trial</div>
@@ -2230,6 +2139,41 @@ const CoinSection = ({
     </section>
   );
 };
+
+const PricingPage = ({
+  setShowCoins,
+  setShowLogin,
+  coinPacks,
+  organisationId,
+}: {
+  setShowCoins: (v: boolean) => void;
+  setShowLogin: (v: boolean) => void;
+  coinPacks: CoinStorePack[];
+  organisationId: string;
+}) => (
+  <>
+    <header className="znw-page-header">
+      <div className="znw-wrap znw-narrow" style={{ textAlign: "center" }}>
+        <div className="znw-eyebrow">Pricing</div>
+        <h1 className="znw-h1">
+          Pay the way <span className="grad-text">India pays.</span>
+        </h1>
+        <p className="znw-lede">
+          Start with a ₹1 trial. Top up with small coin packs when a
+          conversation is worth more, or go PRO when Zintle is part of your
+          week.
+        </p>
+      </div>
+    </header>
+    <CoinSection
+      setShowCoins={setShowCoins}
+      setShowLogin={setShowLogin}
+      coinPacks={coinPacks}
+      organisationId={organisationId}
+      showIntro={false}
+    />
+  </>
+);
 
 // Mobile-optimized Coins Page Component
 const CoinsPage = ({
@@ -3983,9 +3927,7 @@ const Footer = () => {
               <h5>Community</h5>
               <Link to="/safety">Safety Center</Link>
               <Link to="/guidelines">Guidelines</Link>
-              <Link to={{ pathname: "/", hash: "pricing" }}>
-                Plans &amp; Pricing
-              </Link>
+              <Link to="/pricing">Plans &amp; Pricing</Link>
             </div>
             <div className="znw-foot-col">
               <h5>Legal</h5>
@@ -4274,6 +4216,7 @@ const Layout = () => {
             setShowCoins={setShowCoins}
             isLoggedIn={isLoggedIn}
             onLogout={handleLogout}
+            organisationId={organisationId}
           />
         )}
 
@@ -4302,31 +4245,10 @@ const Layout = () => {
           path="/"
           element={
             <>
-              <Hero setShowLogin={setShowLogin} setShowCoins={setShowCoins} />
-              <div className="znw-wrap znw-trust-strip">
-                <div className="znw-trust">
-                  <div className="znw-stat">
-                    <span className="big">Trained</span>
-                    <span className="lbl">
-                      Skill-trained personas, not generic chatbots
-                    </span>
-                  </div>
-                  <div className="znw-stat">
-                    <span className="big">Remembers</span>
-                    <span className="lbl">Picks up where you left off</span>
-                  </div>
-                  <div className="znw-stat">
-                    <span className="big">Your language</span>
-                    <span className="lbl">
-                      Hindi, English and Hinglish, with more coming
-                    </span>
-                  </div>
-                  <div className="znw-stat">
-                    <span className="big">24×7</span>
-                    <span className="lbl">Judgement-free, any hour</span>
-                  </div>
-                </div>
-              </div>
+              <HomeLead
+                setShowLogin={setShowLogin}
+                setShowCoins={setShowCoins}
+              />
               <ExploreSection />
               <HowItWorks />
               <TrainedSection />
@@ -4363,7 +4285,17 @@ const Layout = () => {
         <Route path="/about" element={<About setShowLogin={setShowLogin} />} />
         <Route path="/creators" element={<Creators />} />
         <Route path="/explore" element={<PreserveSearchRedirect pathname="/" hash="explore" />} />
-        <Route path="/pricing" element={<PreserveSearchRedirect pathname="/" hash="pricing" />} />
+        <Route
+          path="/pricing"
+          element={
+            <PricingPage
+              setShowCoins={setShowCoins}
+              setShowLogin={setShowLogin}
+              coinPacks={coinPacks}
+              organisationId={organisationId}
+            />
+          }
+        />
         <Route path="/child-safety" element={<PreserveSearchRedirect pathname="/child-safety-standards" />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/safety" element={<Safety />} />

@@ -19,6 +19,12 @@ export const MARKETING_ROUTE_META: RouteMeta[] = [
     description: DEFAULT_PAGE_DESCRIPTION,
   },
   {
+    path: "/pricing",
+    title: "Plans & Pricing · Zintle",
+    description:
+      "Start with a ₹1 trial, top up with coin packs, or go PRO. Pay the way India pays.",
+  },
+  {
     path: "/about",
     title: "About Zintle: AI Personas, Trained Like Professionals",
     description:

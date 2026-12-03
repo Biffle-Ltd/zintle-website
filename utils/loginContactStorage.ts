@@ -45,6 +45,22 @@ export function getLoginPhoneForOrganisation(
   return entry?.phone ?? "";
 }
 
+export function getLoginContactForOrganisation(
+  organisationId: string,
+): StoredLoginContact | null {
+  const entry = readAll()[organisationId.trim()];
+  if (!entry?.phone) return null;
+  return entry;
+}
+
+/** +91 ******1234 for a 10-digit number. */
+export function maskLoginPhone(countryCode: string, phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 4) return "";
+  const code = countryCode.replace(/\D/g, "") || "91";
+  return `+${code} ${"*".repeat(digits.length - 4)}${digits.slice(-4)}`;
+}
+
 export function clearAllLoginContactStorage(): void {
   sessionStorage.removeItem(LOGIN_CONTACT_STORAGE_KEY);
 }

@@ -97,7 +97,11 @@ function injectMarketingMeta(html: string, meta: RouteMeta): string {
   if (!viewport) {
     throw new Error("prerender-marketing-html: viewport meta missing");
   }
-  return html.replace(viewport[0], `${viewport[0]}\n    ${tags}`);
+  const preload =
+    meta.path === "/"
+      ? `\n    <link rel="preload" as="image" href="/hero-app.webp" type="image/webp" fetchpriority="high" />`
+      : "";
+  return html.replace(viewport[0], `${viewport[0]}\n    ${tags}${preload}`);
 }
 
 function prerenderMarketingHtml(): Plugin {
@@ -131,6 +135,14 @@ export default defineConfig(({ mode }) => {
     mode === "production"
       ? "https://prod.biffle.ai"
       : env.VITE_API_HOST?.trim() || "https://prod.biffle.ai";
+  const zintleStatsProxy = {
+    "/zintle-stats": {
+      target: apiHost,
+      changeOrigin: true,
+      rewrite: (requestPath: string) =>
+        requestPath.replace(/^\/zintle-stats$/, "/api/v1/zintle/stats/"),
+    },
+  };
   return {
     plugins: [
       inlineWebviewBoot(apiHost),
@@ -143,11 +155,13 @@ export default defineConfig(({ mode }) => {
       host: true,
       strictPort: true,
       allowedHosts: true,
+      proxy: zintleStatsProxy,
     },
     preview: {
       port: 3000,
       host: "localhost",
       strictPort: true,
+      proxy: zintleStatsProxy,
     },
     resolve: {
       alias: {

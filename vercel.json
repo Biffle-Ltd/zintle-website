@@ -1,5 +1,17 @@
 {
   "rewrites": [
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/creators", "destination": "/creators/index.html" },
+    { "source": "/safety", "destination": "/safety/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
+    { "source": "/guidelines", "destination": "/guidelines/index.html" },
+    { "source": "/terms", "destination": "/terms/index.html" },
+    { "source": "/privacy", "destination": "/privacy/index.html" },
+    { "source": "/refund", "destination": "/refund/index.html" },
+    {
+      "source": "/child-safety-standards",
+      "destination": "/child-safety-standards/index.html"
+    },
     { "source": "/((?!\\.well-known/).*)", "destination": "/" }
   ],
   "headers": [

@@ -10,14 +10,15 @@ export const Safety = () => (
           Built to be a <span className="grad-text">safe place to open up</span>
         </h1>
         <p className="znw-lede">
-          At Zintle, your safety is our top priority. We use advanced AI and
-          human moderation so conversations stay personal, private, and
-          respectful.
+          Your safety comes first. We combine automated filtering with human
+          review so conversations stay private, respectful and safe.
         </p>
         <nav className="znw-toc">
           {[
             ["#filtering", "AI filtering"],
-            ["#creators", "Verified experts"],
+            ["#labelled", "AI labelling"],
+            ["#control", "Your chats"],
+            ["#healthy", "Healthy use"],
             ["#report", "Report & help"],
           ].map(([h, l]) => (
             <a key={h} href={h}>
@@ -40,14 +41,34 @@ export const Safety = () => (
           </p>
         </section>
 
-        <section className="znw-sec" id="creators">
+        <section className="znw-sec" id="labelled">
           <h2>
-            <span className="em">🤝</span> Verified creators
+            <span className="em">🏷️</span> Every persona is labelled AI
           </h2>
           <p>
-            We strictly verify creators to ensure you&apos;re interacting with
-            authentic personalities and safe AI models. Human experts and AI
-            personas are always labelled so you know who you&apos;re talking to.
+            Our personas are AI, built and reviewed by the Zintle team. They
+            never claim to be human. When creator personas launch, each will be
+            built with the creator&apos;s consent and approval.
+          </p>
+        </section>
+
+        <section className="znw-sec" id="control">
+          <h2>
+            <span className="em">🔐</span> Your chats, your control
+          </h2>
+          <p>
+            Chats are encrypted in transit and at rest. You can view and delete
+            what a persona remembers about you.
+          </p>
+        </section>
+
+        <section className="znw-sec" id="healthy">
+          <h2>
+            <span className="em">🌿</span> Healthy use
+          </h2>
+          <p>
+            We don&apos;t push spending at difficult moments, and personas
+            encourage real-world connection.
           </p>
         </section>
 

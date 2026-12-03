@@ -4,6 +4,13 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import {
+  MARKETING_ROUTE_META,
+  ORGANIZATION_JSON_LD,
+  SITE_OG_IMAGE,
+  SITE_ORIGIN,
+  type RouteMeta,
+} from "./utils/routeMeta";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ZNW_BOOT_FILE = path.join(__dirname, "znw-boot.js");
@@ -46,6 +53,78 @@ function inlineWebviewBoot(apiHost: string): Plugin {
   };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function marketingHeadTags(meta: RouteMeta): string {
+  const url = `${SITE_ORIGIN}${meta.path === "/" ? "/" : meta.path}`;
+  const title = escapeHtml(meta.title);
+  const description = escapeHtml(meta.description);
+  const jsonLd =
+    meta.path === "/"
+      ? `<script id="znw-org-jsonld" type="application/ld+json">${JSON.stringify(ORGANIZATION_JSON_LD).replaceAll("<", "\\u003c")}</script>`
+      : "";
+  return [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Zintle" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${SITE_OG_IMAGE}" />`,
+    `<meta name="twitter:card" content="summary" />`,
+    `<meta name="twitter:title" content="${title}" />`,
+    `<meta name="twitter:description" content="${description}" />`,
+    `<meta name="twitter:image" content="${SITE_OG_IMAGE}" />`,
+    jsonLd,
+  ]
+    .filter(Boolean)
+    .join("\n    ");
+}
+
+function injectMarketingMeta(html: string, meta: RouteMeta): string {
+  const tags = marketingHeadTags(meta);
+  html = html.replace(/<title>[^<]*<\/title>\s*/i, "");
+  html = html.replace(/\s*<meta\s+name="description"[^>]*>\s*/i, "");
+  const viewport = html.match(/<meta\s+name="viewport"[^>]*>/i);
+  if (!viewport) {
+    throw new Error("prerender-marketing-html: viewport meta missing");
+  }
+  return html.replace(viewport[0], `${viewport[0]}\n    ${tags}`);
+}
+
+function prerenderMarketingHtml(): Plugin {
+  return {
+    name: "prerender-marketing-html",
+    apply: "build",
+    closeBundle() {
+      const dist = path.resolve(__dirname, "dist");
+      const source = path.join(dist, "index.html");
+      if (!fs.existsSync(source)) {
+        throw new Error("prerender-marketing-html: dist/index.html missing");
+      }
+      const html = fs.readFileSync(source, "utf8");
+      for (const meta of MARKETING_ROUTE_META) {
+        const rendered = injectMarketingMeta(html, meta);
+        if (meta.path === "/") {
+          fs.writeFileSync(source, rendered);
+          continue;
+        }
+        const dir = path.join(dist, meta.path.slice(1));
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, "index.html"), rendered);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const apiHost =
@@ -53,7 +132,12 @@ export default defineConfig(({ mode }) => {
       ? "https://prod.biffle.ai"
       : env.VITE_API_HOST?.trim() || "https://prod.biffle.ai";
   return {
-    plugins: [inlineWebviewBoot(apiHost), tailwindcss(), react()],
+    plugins: [
+      inlineWebviewBoot(apiHost),
+      tailwindcss(),
+      react(),
+      prerenderMarketingHtml(),
+    ],
     server: {
       port: 3000,
       host: true,

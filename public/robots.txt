@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Disallow: /coins
+Disallow: /coins/
+Disallow: /campaign
+Disallow: /campaign/
+Disallow: /subscriptions
+Disallow: /welcome-back-offer
+Disallow: /fb-redirect
+Disallow: /payment-status
+
+Sitemap: https://zintle.ai/sitemap.xml

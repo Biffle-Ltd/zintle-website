@@ -7,8 +7,8 @@ export const Guidelines = () => (
       <div className="znw-wrap" style={{ textAlign: "center" }}>
         <div className="znw-eyebrow">🌟 Community &amp; Content Guidelines</div>
         <h1 className="znw-h1">Welcome to <span className="grad-text">Zintle</span></h1>
-        <p className="znw-lede">We believe in the power of storytelling and conversation to connect, inspire and entertain. These guidelines keep Zintle a <strong>safe, inclusive and creative</strong> space for everyone. By using Zintle, you agree to follow them alongside our Privacy Policy and Terms of Use.</p>
-        <p className="znw-updated">Last updated: May 2026 · Applies to all users, creators and content on Zintle</p>
+        <p className="znw-lede">Zintle is built for meaningful conversations with AI personas. These guidelines keep Zintle a <strong>safe, inclusive and creative</strong> space for everyone. By using Zintle, you agree to follow them alongside our Privacy Policy and Terms of Use.</p>
+        <p className="znw-updated">Last updated: December 2026 · Applies to all users, creators and content on Zintle</p>
         <nav className="znw-toc">
           {[["#laws","Compliance with Laws"],["#safety","Safety & Moderation"],["#prohibited","Prohibited Content"],["#minors","Child Safety"],["#ai","AI & Authenticity"],["#creators","Creator Guidelines"],["#data","Privacy & Data"],["#money","Payments"],["#reporting","Reporting & Appeals"],["#grievance","Grievance Officer"]].map(([h, l]) => <a key={h} href={h}>{l}</a>)}
         </nav>
@@ -133,6 +133,7 @@ export const Guidelines = () => (
             <li><span className="mk">✓</span> Create original characters, or content you have the rights to use. Respect copyright, trademarks and others' intellectual property.</li>
             <li><span className="mk">✓</span> Label mature themes accurately and keep them within the boundaries set by these guidelines.</li>
             <li><span className="mk">✓</span> Make it clear your characters are fictional AI personas, not real individuals.</li>
+            <li><span className="mk">✓</span> Creator personas are built only with the creator&apos;s verified consent and a revocable likeness licence.</li>
           </ul>
           <ul className="clean no">
             <li><span className="mk">✕</span> Don't create characters that impersonate real people without authorisation, or that exist primarily to harass, defame or deceive.</li>
@@ -193,7 +194,7 @@ export const Guidelines = () => (
             </table>
           </div>
           <div className="znw-callout">
-            <p><span className="t">Grievance Officer</span>Email: <a href="mailto:grievance@zintle.ai" style={{ color: "var(--pink)", fontWeight: 600 }}>grievance@zintle.ai</a> · Please include your name, the nature of the complaint, and links/details of the content. We may verify the identity of a complainant where appropriate.</p>
+            <p><span className="t">Grievance Officer</span>Name and designation will be listed here as required by the IT Rules, 2021. Email: <a href="mailto:grievance@zintle.ai" style={{ color: "var(--pink)", fontWeight: 600 }}>grievance@zintle.ai</a> · Please include your name, the nature of the complaint, and links/details of the content. We may verify the identity of a complainant where appropriate.</p>
           </div>
         </section>
 

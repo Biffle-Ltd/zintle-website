@@ -8,7 +8,7 @@ export const Terms = () => (
         <div className="znw-eyebrow">📄 Terms of Use</div>
         <h1 className="znw-h1">Our agreement <span className="grad-text">with you</span></h1>
         <p className="znw-lede">These Terms of Use ("Terms") govern your access to and use of the Zintle application and website operated by <strong>Sofnics Tech Labs Pvt. Ltd.</strong> ("Zintle", "we", "us"). By using Zintle, you accept these Terms.</p>
-        <p className="znw-updated">Last updated: May 2026 · Governed by the laws of India</p>
+        <p className="znw-updated">Last updated: December 2026 · Governed by the laws of India</p>
         <nav className="znw-toc">
           {[["#eligibility","Eligibility"],["#account","Your account"],["#use","Acceptable use"],["#content","Content & IP"],["#ai","AI & guidance"],["#payments","Payments"],["#termination","Termination"],["#liability","Liability"],["#law","Governing law"],["#contact","Contact"]].map(([h, l]) => <a key={h} href={h}>{l}</a>)}
         </nav>
@@ -54,12 +54,13 @@ export const Terms = () => (
           <p>You retain ownership of content you create or submit. By posting on Zintle, you grant us a <strong>worldwide, non-exclusive, royalty-free licence</strong> to host, store, reproduce, display and distribute that content for the purpose of operating, improving and promoting the Platform. You are responsible for the content you share and confirm you have the rights to share it.</p>
           <h3>Our content</h3>
           <p>The Zintle name, logo, software, design, AI personas and all related materials are owned by Sofnics Tech Labs Pvt. Ltd. or its licensors and are protected by law. You may not copy, modify or exploit them without our written permission.</p>
+          <p>When creator personas launch, a creator&apos;s likeness, voice and point of view are used only under a verified, revocable likeness licence. If that licence is revoked, the persona is retired.</p>
         </section>
 
         <section className="znw-sec" id="ai">
           <h2><span className="em">✨</span> 5. AI personas &amp; nature of guidance</h2>
           <ul className="clean dot">
-            <li><span className="mk">◆</span> <strong>AI, not real people.</strong> Conversations on Zintle may be powered by artificial intelligence. AI personas are not real individuals, and interactions are for entertainment, reflection and companionship.</li>
+            <li><span className="mk">◆</span> <strong>AI, not real people.</strong> Zintle personas are artificial intelligence. They are not real individuals, and interactions are for entertainment, reflection and companionship.</li>
             <li><span className="mk">◆</span> <strong>Not professional advice.</strong> Guidance on Zintle (including astrology, tarot, numerology, coaching and wellbeing) is for personal and entertainment purposes and is <strong>not a substitute</strong> for professional medical, psychological, legal or financial advice.</li>
             <li><span className="mk">◆</span> <strong>Your decisions are your own.</strong> You are solely responsible for actions you take based on conversations or guidance on the Platform.</li>
           </ul>
@@ -104,8 +105,8 @@ export const Terms = () => (
           <p>For questions about these Terms, or to raise a grievance, contact our Grievance Officer. We follow the grievance timelines set out in our <Link to="/guidelines" style={{ color: "var(--pink)", fontWeight: 600 }}>Community &amp; Content Guidelines</Link>.</p>
           <div className="znw-ccard">
             <h4>Grievance Officer</h4>
-            <a href="mailto:care@zintle.ai" style={{ color: "var(--pink)", fontWeight: 700, fontSize: 15, display: "block", marginTop: 6 }}>care@zintle.ai</a>
-            <p style={{ marginTop: 8 }}>Sofnics Tech Labs Pvt. Ltd., New Delhi, India.</p>
+            <a href="mailto:grievance@zintle.ai" style={{ color: "var(--pink)", fontWeight: 700, fontSize: 15, display: "block", marginTop: 6 }}>grievance@zintle.ai</a>
+            <p style={{ marginTop: 8 }}>Name and designation will be listed here as required by the IT Rules, 2021. Sofnics Tech Labs Pvt. Ltd., New Delhi, India.</p>
           </div>
         </section>
 

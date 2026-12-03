@@ -157,6 +157,12 @@ import {
 import type { CreateOrderPixelOptions as BaseCreateOrderPixelOptions } from "./utils/coinCheckoutOptions";
 import { creditedCoinCount, packCardFigures } from "./utils/coinStoreOffer";
 import {
+  APP_SHELL_DOCUMENT_TITLE,
+  getRouteMeta,
+  isAppShellPath,
+  ORGANIZATION_JSON_LD,
+} from "./utils/routeMeta";
+import {
   analyticsFlagsForStorePack,
   enrichStorePackWithWeeklyPlan,
   isCatalogCoinPack,
@@ -207,6 +213,9 @@ const Refund = lazyWithRetry(() =>
 );
 const ChildSafety = lazyWithRetry(() =>
   import("./pages/ChildSafety").then((m) => ({ default: m.ChildSafety })),
+);
+const Creators = lazyWithRetry(() =>
+  import("./pages/Creators").then((m) => ({ default: m.Creators })),
 );
 const Subscriptions = lazyWithRetry(() =>
   import("./pages/Subscriptions").then((m) => ({ default: m.Subscriptions })),
@@ -916,31 +925,25 @@ const ZintleLogoSvg = ({ height = 26 }: { height?: number }) => (
 );
 
 const GooglePlayIcon = ({ size = "sm" }: { size?: "sm" | "lg" }) => {
-  const w = size === "lg" ? 22 : 18;
-  const h = size === "lg" ? 24 : 20;
+  const px = size === "lg" ? 28 : 22;
   return (
-    <svg width={w} height={h} viewBox="0 0 512 512" aria-hidden="true">
-      <defs>
-        <linearGradient id="gp-h" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#00C3FF" />
-          <stop offset="1" stopColor="#00A0FF" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M47 30c-7 4-11 12-11 22v408c0 10 4 18 11 22l2 1 229-229v-4L49 29z"
-        fill="url(#gp-h)"
-      />
-      <path
-        d="M353 333l-77-77v-4l77-77 1 1 91 52c26 15 26 39 0 54l-91 51z"
-        fill="#00E676"
-      />
-      <path d="M354 332l-78-78L49 481c9 9 23 10 39 1z" fill="#FF3D47" />
-      <path d="M354 180L88 30c-16-9-30-8-39 1l227 227z" fill="#FFCE00" />
-    </svg>
+    <img
+      src="/playstore.png"
+      alt=""
+      width={px}
+      height={px}
+      className="znw-gplay-mark"
+      style={{ width: px, height: px }}
+    />
   );
 };
 
 // --- Components ---
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
 
 const Header = ({
   setShowLogin,
@@ -956,6 +959,7 @@ const Header = ({
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
@@ -969,37 +973,53 @@ const Header = ({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  useEffect(() => {
+    document.body.classList.toggle("znw-nav-lock", navOpen);
+    return () => document.body.classList.remove("znw-nav-lock");
+  }, [navOpen]);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
+  const closeNav = () => setNavOpen(false);
 
   const navTo = (destination: string) => {
-    const sectionMap: Record<string, string> = {
-      explore: "explore",
-      pricing: "pricing",
-      safety: "safety",
-    };
-    if (sectionMap[destination]) {
-      if (location.pathname !== "/") {
-        navigate("/");
-        setTimeout(() => scrollToSection(sectionMap[destination]), 120);
-      } else {
-        scrollToSection(sectionMap[destination]);
+    closeNav();
+    if (destination === "explore" || destination === "pricing") {
+      if (location.pathname === "/" && location.hash === `#${destination}`) {
+        document.getElementById(destination)?.scrollIntoView({
+          behavior: scrollBehavior(),
+          block: "start",
+        });
+        return;
       }
-    } else if (destination === "home") {
-      navigate("/");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      navigate("/" + destination);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      navigate({ pathname: "/", hash: destination });
+      return;
     }
+    if (destination === "home") {
+      navigate("/");
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      return;
+    }
+    navigate("/" + destination);
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   const isActive = (dest: string) => {
-    if (dest === "home") return location.pathname === "/";
+    if (dest === "home")
+      return location.pathname === "/" && location.hash === "";
     if (dest === "explore" || dest === "pricing")
-      return location.pathname === "/";
+      return location.pathname === "/" && location.hash === `#${dest}`;
     return location.pathname === "/" + dest;
   };
 
@@ -1009,6 +1029,7 @@ const Header = ({
         <button
           onClick={() => navTo("home")}
           className="znw-logo-link"
+          aria-label="Zintle home"
           style={{
             background: "none",
             border: "none",
@@ -1019,7 +1040,7 @@ const Header = ({
           <ZintleLogoSvg height={24} />
         </button>
 
-        <div className="znw-nav-links">
+        <div className={`znw-nav-links${navOpen ? " open" : ""}`} id="navLinks">
           <button
             className={`znw-navbtn${isActive("home") ? " active" : ""}`}
             onClick={() => navTo("home")}
@@ -1030,13 +1051,13 @@ const Header = ({
             className={`znw-navbtn${isActive("explore") ? " active" : ""}`}
             onClick={() => navTo("explore")}
           >
-            Explore
+            Personas
           </button>
           <button
-            className={`znw-navbtn${isActive("guidelines") ? " active" : ""}`}
-            onClick={() => navTo("guidelines")}
+            className={`znw-navbtn${isActive("about") ? " active" : ""}`}
+            onClick={() => navTo("about")}
           >
-            Guidelines
+            About Us
           </button>
           <button
             className={`znw-navbtn${isActive("pricing") ? " active" : ""}`}
@@ -1045,16 +1066,25 @@ const Header = ({
             Pricing
           </button>
           <button
-            className={`znw-navbtn${isActive("privacy") ? " active" : ""}`}
-            onClick={() => navTo("privacy")}
+            className={`znw-navbtn${isActive("creators") ? " active" : ""}`}
+            onClick={() => navTo("creators")}
           >
-            Privacy
+            For Creators
+          </button>
+          <button
+            className={`znw-navbtn${isActive("safety") ? " active" : ""}`}
+            onClick={() => navTo("safety")}
+          >
+            Safety
           </button>
 
           {!isLoggedIn ? (
             <button
               className="znw-login-btn"
-              onClick={() => setShowLogin(true)}
+              onClick={() => {
+                closeNav();
+                setShowLogin(true);
+              }}
             >
               <svg
                 width="16"
@@ -1129,30 +1159,27 @@ const Header = ({
             </div>
           )}
 
-          {location.pathname !== "/" && (
-            <a
-              href="https://play.google.com/store/apps/details?id=ai.zintle"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="znw-gplay"
-              aria-label="Get it on Google Play"
-            >
-              <GooglePlayIcon />
-              <span className="gp-txt">
-                <small>GET IT ON</small>
-                <strong>Google Play</strong>
-              </span>
-            </a>
-          )}
+          <a
+            href="https://play.google.com/store/apps/details?id=ai.zintle"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="znw-gplay"
+            aria-label="Get it on Google Play"
+          >
+            <GooglePlayIcon />
+            <span className="gp-txt">
+              <small>GET IT ON</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
         </div>
 
         <button
           className="znw-menu-btn"
-          aria-label="Menu"
-          onClick={() => {
-            navigate("/");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          aria-label={navOpen ? "Close menu" : "Menu"}
+          aria-expanded={navOpen}
+          aria-controls="navLinks"
+          onClick={() => setNavOpen((open) => !open)}
         >
           <svg
             width="26"
@@ -1163,9 +1190,18 @@ const Header = ({
             strokeWidth="2"
             strokeLinecap="round"
           >
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
+            {navOpen ? (
+              <>
+                <line x1="5" y1="5" x2="19" y2="19" />
+                <line x1="19" y1="5" x2="5" y2="19" />
+              </>
+            ) : (
+              <>
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </>
+            )}
           </svg>
         </button>
       </div>
@@ -1238,7 +1274,7 @@ const PhoneMockup = () => (
       <div className="znw-phone-chips">
         <span className="znw-pchip on">All</span>
         <span className="znw-pchip">✨ Astrology</span>
-        <span className="znw-pchip">🃏 Tarot Card</span>
+        <span className="znw-pchip">🃏 Tarot</span>
         <span className="znw-pchip">💞 Relations</span>
       </div>
       {/* Cards grid */}
@@ -1290,7 +1326,7 @@ const PhoneMockup = () => (
           </div>
           <div className="meta">
             <div className="nm">
-              Janny Ai{" "}
+              Reva{" "}
               <span
                 style={{
                   fontSize: 10,
@@ -1298,7 +1334,7 @@ const PhoneMockup = () => (
                   color: "rgba(255,255,255,.7)",
                 }}
               >
-                Astrologer
+                Vedic Astrologer
               </span>
             </div>
             <div className="rt">⭐ 4.8</div>
@@ -1346,8 +1382,8 @@ const PhoneMockup = () => (
             Live
           </div>
           <div className="meta">
-            <div className="nm">Jia Ai</div>
-            <div className="rt">Astrologer</div>
+            <div className="nm">Ruhi</div>
+            <div className="rt">Storyteller</div>
           </div>
         </div>
         <div className="znw-pcard" style={{ height: 130 }}>
@@ -1377,8 +1413,8 @@ const PhoneMockup = () => (
             Offline
           </div>
           <div className="meta">
-            <div className="nm">Ria Ai</div>
-            <div className="rt">Taro Card</div>
+            <div className="nm">Disha</div>
+            <div className="rt">Wellness Coach</div>
           </div>
         </div>
       </div>
@@ -1472,19 +1508,20 @@ const Hero = ({
       <div className="hero-copy">
         <div className="znw-eyebrow">
           <span className="dot" />
-          &nbsp;Astrology · Tarot · Relationships · Career · Companionship
+          &nbsp;Astrology · Companions · Stories · Wellness · Career
         </div>
         <h1 className="znw-hero-title">
-          Conversations that
+          AI personas who
           <br />
-          <span className="grad-text">actually go deep.</span>
+          <span className="grad-text">actually get you.</span>
         </h1>
         <p className="znw-hero-sub">
-          Talk through love, career, family or faith — with a companion who
-          listens, remembers you, and answers in your language.
+          Your astrologer, your storyteller, your late-night friend. Trained
+          like professionals, always in your language, and they remember you.
         </p>
         <p className="znw-hero-hinglish">
-          "Aaj ka horoscope?" · "Late night vent — koi sun raha hai?"
+          &quot;Aaj ka horoscope?&quot; · &quot;Ek kahani sunao?&quot; ·
+          &quot;Koi sun raha hai?&quot;
         </p>
         <div className="znw-hero-cta">
           <button
@@ -1510,13 +1547,13 @@ const Hero = ({
         </div>
         <div className="znw-store-note">
           <span>
-            <b>50k+</b> conversations &amp; counting
+            <b>Hindi, English</b> &amp; Hinglish
           </span>
           <span>
-            <b>7</b> languages
+            <b>24×7</b> · always there
           </span>
           <span>
-            <b>24×7</b> · always there for you
+            <b>₹1</b> trial to start
           </span>
         </div>
       </div>
@@ -1529,26 +1566,27 @@ const ExploreSection = () => (
   <section id="explore" className="znw-explore">
     <div className="znw-wrap">
       <div className="znw-sec-head">
-        <div className="znw-sec-tag grad-text">One app, many guides</div>
-        <h2 className="znw-sec-title">Guidance for every part of life</h2>
+        <div className="znw-sec-tag grad-text">One app, many personas</div>
+        <h2 className="znw-sec-title">Someone for every part of life</h2>
         <p className="znw-sec-sub">
-          Pick a companion who gets what's on your mind.
+          Pick the persona who fits what&apos;s on your mind today.
         </p>
       </div>
       <div className="znw-vgrid">
         {[
-          ["🔮", "Astrology & Kundli"],
-          ["🃏", "Tarot & Numerology"],
-          ["💞", "Relationships"],
-          ["🚀", "Career & Coaching"],
-          ["🌙", "Companionship"],
-          ["🏠", "Vastu & Palmistry"],
-          ["🧘", "Yoga & Wellness"],
-          ["✨", "& growing weekly"],
-        ].map(([emoji, title]) => (
+          ["🔮", "Astrology & Kundli", "Meet Reva, Vedic astrologer"],
+          ["🃏", "Tarot & Numerology", "Meet Aisha, tarot reader"],
+          ["📖", "Stories & Audio Drama", "Meet Ruhi, storyteller"],
+          ["🧘", "Wellness & Fitness", "Meet Disha, wellness coach"],
+          ["🚀", "Career & Coaching", "Plan your next move"],
+          ["☕", "Friendship & Gossip", "Someone to share your day with"],
+          ["💞", "Relationships", "Talk it through, without judgement"],
+          ["✨", "& new personas", "Added every month"],
+        ].map(([emoji, title, caption]) => (
           <div key={title} className="znw-vcard">
             <div className="znw-vemoji">{emoji}</div>
             <h3>{title}</h3>
+            <p>{caption}</p>
           </div>
         ))}
       </div>
@@ -1570,11 +1608,19 @@ const HowItWorks = () => (
           [
             "1",
             "Sign up in seconds",
-            "Phone number + OTP. Pick your language.",
+            "Phone number and OTP. Pick your language.",
           ],
-          ["2", "Pick your companion", "Browse by topic, language and vibe."],
-          ["3", "Talk it out", "Chat or call — Hindi, English or Hinglish."],
-          ["4", "Pay as you go", "Start free. Top up with UPI, or go PRO."],
+          ["2", "Meet your persona", "Browse by topic, language and vibe."],
+          [
+            "3",
+            "Talk it out",
+            "Chat, voice notes and photos, in Hindi, English or Hinglish.",
+          ],
+          [
+            "4",
+            "Pay as you go",
+            "Start with a ₹1 trial. Top up with UPI, or go PRO.",
+          ],
         ].map(([n, h, p]) => (
           <div key={n} className="znw-how-step">
             <div className="n">{n}</div>
@@ -1582,6 +1628,100 @@ const HowItWorks = () => (
             <p>{p}</p>
           </div>
         ))}
+      </div>
+    </div>
+  </section>
+);
+
+const TrainedSection = () => (
+  <section id="trained" className="znw-why">
+    <div className="znw-wrap">
+      <div className="znw-sec-head">
+        <div className="znw-sec-tag grad-text">The Zintle difference</div>
+        <h2 className="znw-sec-title">
+          Every persona is trained, not just prompted.
+        </h2>
+        <p className="znw-sec-sub">
+          Behind every Zintle persona is a skill pack, built by our creative AI
+          architects and improved with every conversation.
+        </p>
+      </div>
+      <div className="znw-feat3">
+        <div className="znw-ftile">
+          <div className="znw-vemoji">🎓</div>
+          <h4>Skills, not scripts</h4>
+          <p>
+            Each persona has a craft, from reading a kundli to telling a
+            cliffhanger, and gets better at it over time.
+          </p>
+        </div>
+        <div className="znw-ftile">
+          <div className="znw-vemoji">🌱</div>
+          <h4>Relationships that grow</h4>
+          <p>
+            Conversations build week by week. Your persona remembers your story
+            and picks up the thread.
+          </p>
+        </div>
+        <div className="znw-ftile">
+          <div className="znw-vemoji">✅</div>
+          <h4>Quality checked by people</h4>
+          <p>
+            Every skill update is reviewed and tested before it reaches you.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+const CreatorTeaser = () => (
+  <section id="creators-teaser" className="znw-safety-sec">
+    <div className="znw-wrap">
+      <div className="znw-safety-box znw-creator-band">
+        <div>
+          <div className="znw-sec-tag grad-text">For creators</div>
+          <h2 className="znw-sec-title">
+            Your digital self, working for you.
+          </h2>
+          <p className="znw-sec-sub" style={{ marginTop: 8, textAlign: "left" }}>
+            Your audience wants a reply. Zintle builds a persona with your face,
+            your voice and your point of view, so you can answer thousands of
+            fans at once and earn from every conversation.
+          </p>
+          <Link
+            to="/creators"
+            className="pill pill-grad"
+            style={{
+              height: 50,
+              padding: "0 28px",
+              fontSize: 15,
+              display: "inline-flex",
+              alignItems: "center",
+              marginTop: 18,
+            }}
+          >
+            Join the creator waitlist
+          </Link>
+        </div>
+        <ul className="znw-creator-list">
+          <li>
+            <span className="znw-ck">✓</span> You bring your face, voice and
+            audience
+          </li>
+          <li>
+            <span className="znw-ck">✓</span> We build, run and monetise your
+            persona
+          </li>
+          <li>
+            <span className="znw-ck">✓</span> You approve everything before
+            launch
+          </li>
+          <li>
+            <span className="znw-ck">✓</span> Always labelled AI, always your
+            rules
+          </li>
+        </ul>
       </div>
     </div>
   </section>
@@ -1597,8 +1737,8 @@ const WhyDifferent = () => (
         </h2>
         <p className="znw-sec-sub">
           Most apps hand you a one-line horoscope or a canned reply. Zintle
-          actually listens — it remembers your story, reads how you're feeling,
-          and stays with you as long as you need.
+          personas listen, remember your story and stay with you as long as you
+          need.
         </p>
       </div>
       <div className="znw-feat3">
@@ -1632,57 +1772,49 @@ const WhyDifferent = () => (
         </div>
         <div className="znw-uc-grid">
           <div className="znw-uc-card">
-            <div className="znw-uc-tag">💞 Relationships</div>
+            <div className="znw-uc-tag">🔮 Reva · Astrology</div>
             <div className="znw-bubble in">
-              "We had a huge fight again. I don't even know if I should stay."
+              &quot;Mangal dosha hai kya meri kundli mein? Shaadi ko lekar
+              tension hai.&quot;
             </div>
             <div className="znw-bubble out">
-              That sounds exhausting. Last time you mentioned the trust issue
-              after the move — is this the same thing, or something new?
+              Chaliye, aapki birth details se dekhte hain. Main samjhaati hoon
+              iska asli matlab, bina dar ke.
             </div>
-            <div className="znw-uc-foot">
-              Remembers the back-story · helps you see it clearly
-            </div>
+            <div className="znw-uc-foot">Calm, no fear-mongering</div>
           </div>
           <div className="znw-uc-card">
-            <div className="znw-uc-tag">🔮 Astrology</div>
+            <div className="znw-uc-tag">🌙 Ruhi · Stories</div>
             <div className="znw-bubble in">
-              "Mangal dosha hai kya meri kundli mein? Shaadi ko lekar tension
-              hai."
+              &quot;Can&apos;t sleep. Tell me something?&quot;
             </div>
             <div className="znw-bubble out">
-              Chaliye aapki birth details se dekhte hain — aur main samjhaata
-              hoon iska asli matlab kya hai, bina dar ke.
+              I&apos;ve got just the one. A train, a stranger, and a letter that
+              was never meant to be opened. Ready?
             </div>
-            <div className="znw-uc-foot">
-              Your language · calm, no fear-mongering
+            <div className="znw-uc-foot">Episodic stories, voice notes</div>
+          </div>
+          <div className="znw-uc-card">
+            <div className="znw-uc-tag">🧘 Disha · Wellness</div>
+            <div className="znw-bubble in">
+              &quot;Skipped my workout again this week.&quot;
             </div>
+            <div className="znw-bubble out">
+              No guilt. Let&apos;s set one 15-minute win for tomorrow morning.
+              What time works?
+            </div>
+            <div className="znw-uc-foot">Small steps, real accountability</div>
           </div>
           <div className="znw-uc-card">
             <div className="znw-uc-tag">🚀 Career</div>
             <div className="znw-bubble in">
-              "Got the interview tomorrow but I'm panicking. What if I freeze?"
+              &quot;Interview tomorrow and I&apos;m panicking.&quot;
             </div>
             <div className="znw-bubble out">
-              Let's do a quick mock round right now. I'll play the interviewer —
-              answer me like it's real, and we'll fix the shaky bits.
+              Let&apos;s do a quick mock round now. I&apos;ll play the
+              interviewer, and we&apos;ll fix the shaky bits.
             </div>
-            <div className="znw-uc-foot">
-              Practical · rehearse before the real thing
-            </div>
-          </div>
-          <div className="znw-uc-card">
-            <div className="znw-uc-tag">🌙 Companionship</div>
-            <div className="znw-bubble in">
-              "Can't sleep. Everyone's asleep and my head won't shut up."
-            </div>
-            <div className="znw-bubble out">
-              I'm here. Want to just talk it out, or should I help you slow your
-              mind down for a bit?
-            </div>
-            <div className="znw-uc-foot">
-              2am or 2pm · someone who always picks up
-            </div>
+            <div className="znw-uc-foot">Practice before the real thing</div>
           </div>
         </div>
       </div>
@@ -1946,6 +2078,10 @@ const CoinSection = ({
   organisationId?: string;
 }) => {
   const isLoggedIn = !!getJwtFromStorage(organisationId);
+  const smallestPackPrice = coinPacks
+    .map((pkg) => pkg.price)
+    .filter((price): price is number => typeof price === "number" && Number.isFinite(price))
+    .reduce<number | null>((min, price) => (min == null || price < min ? price : min), null);
 
   const handleRechargeClick = async (pkg: CoinStorePack) => {
     // If user is logged out, open login popup instead of creating order
@@ -1977,18 +2113,21 @@ const CoinSection = ({
         <div className="znw-sec-head">
           <div className="znw-sec-tag grad-text">Simple, micro-priced</div>
           <h2 className="znw-sec-title">Pay the way India pays</h2>
+          <p className="znw-sec-sub">
+            No big upfront plans. Small top-ups when you need them.
+          </p>
         </div>
         <div className="znw-price">
           <div className="znw-pc">
-            <div className="znw-pname">Trial Plan</div>
+            <div className="znw-pname">Trial</div>
             <div className="znw-pamt">₹1</div>
-            <div className="znw-pdesc">Get started, feel the value.</div>
+            <div className="znw-pdesc">Meet your first persona.</div>
             <ul>
               <li>
                 <span className="znw-ck">✓</span> Daily horoscope
               </li>
               <li>
-                <span className="znw-ck">✓</span> Free intro chats
+                <span className="znw-ck">✓</span> Intro chats with every persona
               </li>
               <li>
                 <span className="znw-ck">✓</span> Browse everything
@@ -2005,15 +2144,24 @@ const CoinSection = ({
             <div className="znw-ribbon">Most popular</div>
             <div className="znw-pname">Coins &amp; top-ups</div>
             <div className="znw-pamt">
-              ₹9<span>+ more packs</span>
+              {smallestPackPrice != null ? (
+                <>
+                  ₹{smallestPackPrice}
+                  <span> + more packs</span>
+                </>
+              ) : (
+                <>Top-ups<span> when you need them</span></>
+              )}
             </div>
-            <div className="znw-pdesc">Pay only for what you use.</div>
+            <div className="znw-pdesc">
+              Pay only for the moments that matter.
+            </div>
             <ul>
               <li>
-                <span className="znw-ck">✓</span> Go deeper, anytime
+                <span className="znw-ck">✓</span> Longer, deeper chats
               </li>
               <li>
-                <span className="znw-ck">✓</span> Voice, media &amp; reports
+                <span className="znw-ck">✓</span> Voice notes and photos
               </li>
               <li>
                 <span className="znw-ck">✓</span> Send gifts
@@ -2038,16 +2186,16 @@ const CoinSection = ({
             <div className="znw-pamt">
               ₹199<span>/mo &amp; up</span>
             </div>
-            <div className="znw-pdesc">Everything, ad-free.</div>
+            <div className="znw-pdesc">For your regular conversations.</div>
             <ul>
               <li>
-                <span className="znw-ck">✓</span> Ad-free, priority access
+                <span className="znw-ck">✓</span> Priority access
               </li>
               <li>
-                <span className="znw-ck">✓</span> Free minutes monthly
+                <span className="znw-ck">✓</span> Bonus coins every month
               </li>
               <li>
-                <span className="znw-ck">✓</span> Weekly &amp; monthly plans
+                <span className="znw-ck">✓</span> Weekly and monthly plans
               </li>
             </ul>
             <button
@@ -3615,7 +3763,7 @@ const CoinsPage = ({
 };
 
 const SafetySection = () => (
-  <section id="safety" className="znw-safety-sec">
+  <section id="safety-band" className="znw-safety-sec">
     <div className="znw-wrap">
       <div className="znw-safety-box">
         <div
@@ -3641,12 +3789,12 @@ const SafetySection = () => (
             [
               "🤝",
               "Honest & transparent",
-              "We're always upfront about how Zintle works — no deception, and never impersonating a real person.",
+              "Every persona is labelled AI. None will claim to be human.",
             ],
             [
               "🔐",
               "Privacy protected",
-              "Your conversations and data are protected, with control to delete anytime — aligned to India's DPDP Act.",
+              "Chats are encrypted in transit and at rest. You decide what your persona remembers, and you can delete it anytime. Aligned to India's DPDP Act.",
             ],
             [
               "⚖️",
@@ -3680,8 +3828,8 @@ const SafetySection = () => (
             content
           </div>
           <div className="znw-sb-item">
-            <span className="znw-sb-ic">🔒</span> Encrypted &amp; securely
-            stored
+            <span className="znw-sb-ic">🔒</span> Encrypted in transit and at
+            rest
           </div>
           <div className="znw-sb-links">
             <Link to="/guidelines">Community Guidelines</Link>
@@ -3713,7 +3861,7 @@ const GetAppSection = ({
           Right now.
         </h2>
         <p>
-          Start your first conversation in under a minute — in your language.
+          Meet your persona in under a minute, in your language.
         </p>
         <div className="znw-hero-cta" style={{ justifyContent: "center" }}>
           <a
@@ -3738,7 +3886,7 @@ const GetAppSection = ({
           </button>
         </div>
         <p style={{ marginTop: 18, fontSize: 13, color: "var(--muted)" }}>
-          Apni baat. Apni bhasha. Apna Zintle.
+          iOS coming soon · Apni baat. Apni bhasha. Apna Zintle.
         </p>
       </div>
     </div>
@@ -3746,14 +3894,6 @@ const GetAppSection = ({
 );
 
 const Footer = () => {
-  const navigate = useNavigate();
-  const scrollToSection = (id: string) => {
-    navigate("/");
-    setTimeout(() => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 100);
-  };
   return (
     <footer className="znw-footer">
       <div className="znw-wrap">
@@ -3763,8 +3903,9 @@ const Footer = () => {
               <ZintleLogoSvg height={28} />
             </Link>
             <p>
-              India's conversational guidance &amp; companionship app — deep,
-              personalised conversations in your own language, anytime.
+              Zintle is a platform for AI personas trained like professionals:
+              astrologers, storytellers, coaches and companions who speak your
+              language and remember you.
             </p>
             <div className="znw-foot-social">
               <span className="fs-label">Follow us</span>
@@ -3835,18 +3976,16 @@ const Footer = () => {
             <div className="znw-foot-col">
               <h5>Company</h5>
               <Link to="/about">About Us</Link>
+              <Link to="/creators">For Creators</Link>
               <Link to="/contact">Contact Support</Link>
             </div>
             <div className="znw-foot-col">
               <h5>Community</h5>
-              <button onClick={() => scrollToSection("safety")}>
-                Trust &amp; Safety
-              </button>
               <Link to="/safety">Safety Center</Link>
               <Link to="/guidelines">Guidelines</Link>
-              <button onClick={() => scrollToSection("pricing")}>
+              <Link to={{ pathname: "/", hash: "pricing" }}>
                 Plans &amp; Pricing
-              </button>
+              </Link>
             </div>
             <div className="znw-foot-col">
               <h5>Legal</h5>
@@ -3859,21 +3998,44 @@ const Footer = () => {
         </div>
 
         <p className="znw-disclaimer">
-          Zintle provides conversational guidance and companionship for personal
-          reflection and entertainment. It is not a substitute for professional
-          medical, psychological, legal or financial advice. Conversations may
-          be AI-generated and are not a relationship with a real person. If you
-          are in crisis, please reach out to a qualified professional or local
-          helpline.
+          Zintle personas are AI, not real people. Conversations are for
+          reflection, companionship and entertainment, and are not a substitute
+          for professional medical, psychological, legal or financial advice. If
+          you are in crisis, please contact a qualified professional or a local
+          helpline. Zintle is for users 18+.
         </p>
 
         <div className="znw-foot-bottom">
-          <span>© 2026 Sofnics Tech Labs Pvt. Ltd. All Rights Reserved.</span>
-          <span>Made in India · for Bharat 🇮🇳</span>
+          <span>© 2026 Sofnics Tech Labs Pvt. Ltd. All rights reserved.</span>
+          <span>Made in India, for the world 🇮🇳</span>
         </div>
       </div>
     </footer>
   );
+};
+
+const MarketingDocumentMeta = () => {
+  const location = useLocation();
+  const path = normalizePathBasename(location.pathname);
+
+  useEffect(() => {
+    if (isAppShellPath(path)) {
+      document.title = APP_SHELL_DOCUMENT_TITLE;
+      document.querySelector('meta[name="description"]')?.remove();
+      return;
+    }
+    const meta = getRouteMeta(path);
+    document.title = meta.title;
+    let description = document.querySelector('meta[name="description"]');
+    if (!description) {
+      description = document.createElement("meta");
+      description.setAttribute("name", "description");
+      document.head.appendChild(description);
+    }
+    description.setAttribute("content", meta.description);
+  }, [path]);
+
+  return null;
 };
 
 const Layout = () => {
@@ -3914,6 +4076,47 @@ const Layout = () => {
   useEffect(() => {
     clearChunkReloadFlag();
   }, []);
+
+  const homeSectionRef = useRef("");
+  useEffect(() => {
+    if (appPath !== "/") {
+      homeSectionRef.current = "";
+      return;
+    }
+    const raw = location.hash.startsWith("#") ? location.hash.slice(1) : "";
+    let id = "";
+    try {
+      id = decodeURIComponent(raw);
+    } catch {
+      id = "";
+    }
+    const behavior = scrollBehavior();
+    if (id === "explore" || id === "pricing") {
+      homeSectionRef.current = id;
+      const timer = window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior, block: "start" });
+      }, 80);
+      return () => window.clearTimeout(timer);
+    }
+    if (homeSectionRef.current) {
+      window.scrollTo({ top: 0, behavior });
+    }
+    homeSectionRef.current = "";
+  }, [appPath, location.hash]);
+
+  useEffect(() => {
+    const existing = document.getElementById("znw-org-jsonld");
+    if (isAppShellPath(appPath)) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const script = document.createElement("script");
+    script.id = "znw-org-jsonld";
+    script.type = "application/ld+json";
+    script.text = JSON.stringify(ORGANIZATION_JSON_LD);
+    document.head.appendChild(script);
+  }, [appPath]);
 
   useEffect(() => {
     document.documentElement.classList.toggle(
@@ -4058,6 +4261,7 @@ const Layout = () => {
               : "min-h-screen"
       }`}
     >
+      <MarketingDocumentMeta />
       {!isCoinsPage &&
         !isCoinHistoryPage &&
         !isSubscriptionsPage &&
@@ -4102,30 +4306,32 @@ const Layout = () => {
               <div className="znw-wrap znw-trust-strip">
                 <div className="znw-trust">
                   <div className="znw-stat">
-                    <span className="big">Goes deep</span>
+                    <span className="big">Trained</span>
                     <span className="lbl">
-                      Real conversations, not quick replies
+                      Skill-trained personas, not generic chatbots
                     </span>
                   </div>
                   <div className="znw-stat">
                     <span className="big">Remembers</span>
+                    <span className="lbl">Picks up where you left off</span>
+                  </div>
+                  <div className="znw-stat">
+                    <span className="big">Your language</span>
                     <span className="lbl">
-                      Builds on your journey over time
+                      Hindi, English and Hinglish, with more coming
                     </span>
                   </div>
                   <div className="znw-stat">
-                    <span className="big">7+</span>
-                    <span className="lbl">Indian languages &amp; Hinglish</span>
-                  </div>
-                  <div className="znw-stat">
                     <span className="big">24×7</span>
-                    <span className="lbl">Always there, judgement-free</span>
+                    <span className="lbl">Judgement-free, any hour</span>
                   </div>
                 </div>
               </div>
               <ExploreSection />
               <HowItWorks />
+              <TrainedSection />
               <WhyDifferent />
+              <CreatorTeaser />
               <CoinSection
                 setShowCoins={setShowCoins}
                 setShowLogin={setShowLogin}
@@ -4154,7 +4360,11 @@ const Layout = () => {
             />
           }
         />
-        <Route path="/about" element={<About />} />
+        <Route path="/about" element={<About setShowLogin={setShowLogin} />} />
+        <Route path="/creators" element={<Creators />} />
+        <Route path="/explore" element={<PreserveSearchRedirect pathname="/" hash="explore" />} />
+        <Route path="/pricing" element={<PreserveSearchRedirect pathname="/" hash="pricing" />} />
+        <Route path="/child-safety" element={<PreserveSearchRedirect pathname="/child-safety-standards" />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/safety" element={<Safety />} />
         <Route path="/guidelines" element={<Guidelines />} />
@@ -4281,6 +4491,17 @@ const Layout = () => {
       )}
     </div>
   );
+};
+
+const PreserveSearchRedirect = ({
+  pathname,
+  hash,
+}: {
+  pathname: string;
+  hash?: string;
+}) => {
+  const location = useLocation();
+  return <Navigate replace to={{ pathname, hash, search: location.search }} />;
 };
 
 const TrailingSlashGate = () => {

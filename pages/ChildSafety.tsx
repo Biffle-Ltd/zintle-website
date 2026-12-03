@@ -92,7 +92,7 @@ export const ChildSafety = () => (
             <span className="em">3</span> AI content safety
           </h2>
           <p className="intro">
-            Zintle uses AI to generate storytelling content. We take additional
+            Zintle&apos;s personas are powered by AI. We take additional
             precautions to ensure that:
           </p>
           <ul className="znw-clean">
@@ -166,6 +166,23 @@ export const ChildSafety = () => (
               </a>
               <br />
               Reports are reviewed promptly, and appropriate action is taken.
+              For grievances, write to{" "}
+              <a
+                href="mailto:grievance@zintle.ai"
+                style={{ color: "var(--pink)", fontWeight: 700 }}
+              >
+                grievance@zintle.ai
+              </a>
+              . You can also report child sexual abuse material through the{" "}
+              <a
+                href="https://cybercrime.gov.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--pink)", fontWeight: 700 }}
+              >
+                national cybercrime portal
+              </a>
+              .
             </p>
           </div>
         </section>

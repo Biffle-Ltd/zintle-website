@@ -11,6 +11,7 @@ import { resolvePageAuthToken } from "./authStorage.ts";
 import {
   COIN_PACKS_CACHE_TTL_MS,
   apiCacheStorageKey,
+  clearApiCache,
   readApiCache,
   takeBootPrefetchJson,
   writeApiCache,

@@ -244,6 +244,27 @@ export function storeWeeklyPlans(options: {
   });
 }
 
+export function isHighlightedSubscription(
+  plan: { subscription_id?: string | null },
+  highlightedId: string | null | undefined,
+): boolean {
+  const wanted = highlightedId?.trim() ?? "";
+  if (!wanted) return false;
+  return (plan.subscription_id ?? "").trim() === wanted;
+}
+
+/** Keep every plan. The highlighted id moves to the front when it is already in the list. */
+export function highlightedPlanFirst<T extends { subscription_id?: string | null }>(
+  plans: T[],
+  highlightedId: string | null | undefined,
+): T[] {
+  const index = plans.findIndex((plan) =>
+    isHighlightedSubscription(plan, highlightedId),
+  );
+  if (index <= 0) return plans;
+  return [plans[index], ...plans.slice(0, index), ...plans.slice(index + 1)];
+}
+
 function weeklyPlansForStore(options: {
   isMember: boolean;
   featuredWeeklyPlan: SubscriptionPlan | null;

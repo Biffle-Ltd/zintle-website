@@ -20,7 +20,31 @@ export type FreeTrialOffer = {
   trialCoins: number | null;
   freePlanDuration: number | null;
   planDuration: number | null;
+  /**
+   * `legacy` is the penny-drop / intro_weekly card.
+   * `coin_pack` then `subscription` is the in-app sequence. A past free trial
+   * does not switch it, and the client never invents the weekly plan.
+   */
+  offerKind: "legacy" | "coin_pack" | "subscription";
+  introCoinPack: IntroCoinPack | null;
 };
+
+/** One-time pack on `free_trial_offer.intro_coin_pack`. */
+export type IntroCoinPack = {
+  id: number;
+  productId: string;
+  coins: number;
+  /** Payable price. `0` means charge `amount`. */
+  price: number;
+  /** Strikethrough list price. */
+  amount: number | null;
+  currencySymbol: string;
+  discountPercentage: number | null;
+};
+
+export type StoreIntroCard =
+  | { kind: "coin"; pack: CoinStorePack }
+  | { kind: "plan"; plan: SubscriptionPlan };
 
 /** Card the coin store can render and purchase. */
 export type VisibleFreeTrial = {
@@ -52,6 +76,8 @@ export const HIDDEN_FREE_TRIAL_OFFER: FreeTrialOffer = {
   trialCoins: null,
   freePlanDuration: null,
   planDuration: null,
+  offerKind: "legacy",
+  introCoinPack: null,
 };
 
 /** Penny-drop auth amount when the offer has no display price. Matches mandate initiate. */
@@ -100,9 +126,75 @@ function parseText(value: unknown): string | null {
   return text ? text : null;
 }
 
+function parseIntroCoinPack(raw: unknown): IntroCoinPack | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const id = parsePlanId(row.id);
+  const productId = parseText(row.product_id ?? row.productId);
+  if (id == null || productId == null) return null;
+  const discount = parseAmount(
+    row.discount_percentage ?? row.discountPercentage,
+  );
+  return {
+    id,
+    productId,
+    coins: parseWhole(row.coin_value ?? row.coins ?? row.coinValue) ?? 0,
+    price: parseAmount(row.price) ?? 0,
+    amount: parseAmount(row.amount),
+    currencySymbol:
+      parseText(row.currency_symbol ?? row.currencySymbol) ?? "₹",
+    discountPercentage:
+      discount != null && Number.isFinite(discount) ? discount : null,
+  };
+}
+
+function blankOffer(
+  patch: Partial<FreeTrialOffer> & Pick<FreeTrialOffer, "offerKind">,
+): FreeTrialOffer {
+  return { ...HIDDEN_FREE_TRIAL_OFFER, ...patch };
+}
+
+/**
+ * In-app sequence. `plan_id` and a past free-trial flag are ignored so the
+ * client cannot turn this into intro_weekly or invent a mandate id.
+ */
+function parseIntroSequenceOffer(
+  offer: Record<string, unknown>,
+  kind: "coin_pack" | "subscription",
+): FreeTrialOffer {
+  if (kind === "coin_pack") {
+    const introCoinPack = parseIntroCoinPack(
+      offer.intro_coin_pack ?? offer.introCoinPack,
+    );
+    return blankOffer({
+      offerKind: "coin_pack",
+      eligible: offer.eligible === true && introCoinPack != null,
+      introCoinPack,
+      currency: parseText(offer.currency),
+    });
+  }
+  const subscriptionId = parseText(
+    offer.subscription_id ?? offer.subscriptionId,
+  );
+  const price = parseAmount(offer.price);
+  return blankOffer({
+    offerKind: "subscription",
+    eligible: subscriptionId != null,
+    subscriptionId,
+    introCoinPack: null,
+    recurringPrice: price,
+    listPrice: price,
+    currency: parseText(offer.currency),
+  });
+}
+
 export function parseFreeTrialOffer(raw: unknown): FreeTrialOffer {
   if (!raw || typeof raw !== "object") return HIDDEN_FREE_TRIAL_OFFER;
   const offer = raw as Record<string, unknown>;
+  const kind = parseText(offer.offer_kind ?? offer.offerKind);
+  if (kind === "coin_pack" || kind === "subscription") {
+    return parseIntroSequenceOffer(offer, kind);
+  }
   const planId = parsePlanId(offer.plan_id ?? offer.planId);
   const eligible = offer.eligible === true && planId != null;
   return {
@@ -127,6 +219,127 @@ export function parseFreeTrialOffer(raw: unknown): FreeTrialOffer {
       offer.free_plan_duration ?? offer.freePlanDuration,
     ),
     planDuration: parseWhole(offer.plan_duration ?? offer.planDuration),
+    offerKind: "legacy",
+    introCoinPack: null,
+  };
+}
+
+export function biffleIntroVisible(
+  card: StoreIntroCard | null | undefined,
+  bannerProductId?: string | null,
+): boolean {
+  if (card == null || card.kind !== "coin") return false;
+  return !sameProductId(card.pack.product_id, bannerProductId);
+}
+
+export function sameProductId(
+  left?: string | null,
+  right?: string | null,
+): boolean {
+  const a = left?.trim() ?? "";
+  const b = right?.trim() ?? "";
+  return a !== "" && a === b;
+}
+
+function introCoinStorePack(intro: IntroCoinPack): CoinStorePack | null {
+  const payable = intro.price > 0 ? intro.price : (intro.amount ?? 0);
+  if (!(payable > 0)) return null;
+  const list = intro.amount;
+  const onSale = intro.price > 0 && list != null && list > intro.price;
+  return {
+    id: intro.id,
+    coins: intro.coins,
+    price: onSale && list != null ? list : payable,
+    ...(onSale ? { discountedPrice: intro.price } : {}),
+    ...(onSale &&
+    intro.discountPercentage != null &&
+    intro.discountPercentage > 0
+      ? { discountPercentage: intro.discountPercentage }
+      : {}),
+    product_id: intro.productId,
+    currencySymbol: intro.currencySymbol,
+    name: intro.productId,
+  };
+}
+
+/** Intro card for the in-app sequence. Legacy offers stay on the trial card. */
+export function resolveStoreIntroCard(options: {
+  isMember: boolean;
+  offer: FreeTrialOffer;
+  plans: readonly SubscriptionPlan[];
+}): StoreIntroCard | null {
+  if (options.isMember) return null;
+  if (options.offer.offerKind === "coin_pack") {
+    if (!options.offer.eligible || options.offer.introCoinPack == null) {
+      return null;
+    }
+    const pack = introCoinStorePack(options.offer.introCoinPack);
+    return pack ? { kind: "coin", pack } : null;
+  }
+  if (
+    options.offer.offerKind === "subscription" &&
+    options.offer.subscriptionId
+  ) {
+    const wanted = options.offer.subscriptionId;
+    const plan = options.plans.find(
+      (row) => (row.subscription_id ?? "").trim() === wanted,
+    );
+    if (plan == null || !(plan.price > 0)) return null;
+    return { kind: "plan", plan };
+  }
+  return null;
+}
+
+/**
+ * In-app GET free-plan/info (no `source=campaign`).
+ * A coin pack is shown only when the body has the pack, no plans, and no
+ * active plan. After purchase, the weekly plan is `plans[0]` when that is
+ * the active id, otherwise the plan whose `subscription_id` matches.
+ */
+export function introCardFromFreePlanInfo(raw: unknown): StoreIntroCard | null {
+  if (!raw || typeof raw !== "object") return null;
+  const root = raw as Record<string, unknown>;
+  const data =
+    root.data && typeof root.data === "object"
+      ? (root.data as Record<string, unknown>)
+      : root;
+  const intro = parseIntroCoinPack(data.intro_coin_pack);
+  const plansRaw = Array.isArray(data.plans) ? data.plans : [];
+  const active = parseText(data.active_free_plan);
+  if (intro && plansRaw.length === 0 && active == null) {
+    const pack = introCoinStorePack(intro);
+    return pack ? { kind: "coin", pack } : null;
+  }
+  if (intro == null && active) {
+    const plans = plansRaw
+      .map(subscriptionPlanFromFreePlan)
+      .filter((plan): plan is SubscriptionPlan => plan != null);
+    const matched =
+      plans.find((plan) => (plan.subscription_id ?? "").trim() === active) ??
+      plans[0] ??
+      null;
+    if (matched == null || !(matched.price > 0)) return null;
+    return { kind: "plan", plan: matched };
+  }
+  return null;
+}
+
+function subscriptionPlanFromFreePlan(raw: unknown): SubscriptionPlan | null {
+  if (!raw || typeof raw !== "object") return null;
+  const plan = raw as Record<string, unknown>;
+  const id = parsePlanId(plan.id);
+  const price = parseAmount(plan.price);
+  if (id == null || price == null) return null;
+  const subscriptionId = parseText(plan.subscription_id);
+  return {
+    id,
+    plan_name: typeof plan.plan_name === "string" ? plan.plan_name : "",
+    price,
+    plan_duration:
+      typeof plan.plan_duration === "number" ? plan.plan_duration : 0,
+    coin_value:
+      typeof plan.coin_value === "number" ? plan.coin_value : undefined,
+    ...(subscriptionId ? { subscription_id: subscriptionId } : {}),
   };
 }
 
@@ -150,6 +363,7 @@ export function trialMandatePlanId(
   showInQuickCoinstore: boolean,
   offer: FreeTrialOffer,
 ): number | null {
+  if (offer.offerKind !== "legacy") return null;
   if (!offer.eligible || offer.planId == null) return null;
   if (!isInrCurrency(offer.currency)) return null;
   if (!showInCoinstore && !showInQuickCoinstore) return null;

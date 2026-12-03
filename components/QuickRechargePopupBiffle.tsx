@@ -1,22 +1,30 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BiffleBalanceLabel,
+  BiffleIntroSlot,
   BiffleSectionTitle,
   BiffleStorePackRow,
   HighlightedCoinBanner,
+  biffleIntroVisible,
 } from "./BiffleStoreRows";
 import { type CoinStorePack, type SubscriptionPlan } from "./CoinStoreMobile";
 import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
 import {
+  highlightedPlanFirst,
+  isHighlightedSubscription,
   storeCardKey,
   storeWeeklyPlans,
   weeklyPlanToStorePack,
   type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
-import { type VisibleFreeTrial } from "../utils/freeTrialOffer";
+import {
+  sameProductId,
+  type StoreIntroCard,
+  type VisibleFreeTrial,
+} from "../utils/freeTrialOffer";
 
 export type QuickRechargePack = {
   id: number;
@@ -46,6 +54,8 @@ type QuickRechargePopupBiffleProps = {
   /** Every subscription-packs plan. Falls back to the two weekly slots. */
   subscriptionPlans?: SubscriptionPlan[] | null;
   freeTrial?: VisibleFreeTrial | null;
+  introCard?: StoreIntroCard | null;
+  highlightedSubscriptionId?: string | null;
   timerPack: CoinStorePack | null;
   callContext?: QuickRechargeCallContext | null;
   surface?: CoinPurchaseSurface | null;
@@ -96,6 +106,8 @@ export const QuickRechargePopupBiffle = ({
   basicWeeklyPlan,
   subscriptionPlans = null,
   freeTrial = null,
+  introCard = null,
+  highlightedSubscriptionId = null,
   timerPack,
   callContext = null,
   coinBalance = null,
@@ -106,13 +118,16 @@ export const QuickRechargePopupBiffle = ({
   const balance = coinBalance ?? callContext?.walletBalance ?? null;
 
   const sheet = useMemo(() => {
-    const weeklies = storeWeeklyPlans({
-      isMember,
-      featuredWeeklyPlan,
-      basicWeeklyPlan,
-      subscriptionPlans,
-      bannerPlanId: freeTrial?.planId,
-    });
+    const weeklies = highlightedPlanFirst(
+      storeWeeklyPlans({
+        isMember,
+        featuredWeeklyPlan,
+        basicWeeklyPlan,
+        subscriptionPlans,
+        bannerPlanId: freeTrial?.planId,
+      }),
+      highlightedSubscriptionId,
+    );
     const byPrice = compareCatalogPayPrice;
     const seen = new Set<number>();
     const catalog: QuickRechargePack[] = [];
@@ -142,6 +157,8 @@ export const QuickRechargePopupBiffle = ({
     featuredWeeklyPlan,
     basicWeeklyPlan,
     freeTrial,
+    introCard,
+    highlightedSubscriptionId,
     timerPack,
     offerLimit,
   ]);
@@ -161,6 +178,12 @@ export const QuickRechargePopupBiffle = ({
     }> = [];
     if (sheet.bannerPack) {
       cards.push({ surface: "coin", pack: sheet.bannerPack });
+    }
+    if (
+      introCard?.kind === "coin" &&
+      !sameProductId(introCard.pack.product_id, sheet.bannerPack?.product_id)
+    ) {
+      cards.push({ surface: "coin", pack: introCard.pack });
     }
     for (const plan of sheet.weeklies) {
       cards.push({ surface: "weekly", pack: { id: plan.id } });
@@ -201,8 +224,10 @@ export const QuickRechargePopupBiffle = ({
   };
 
   const bannerPack = sheet.bannerPack;
+  const bannerProductId = bannerPack?.product_id;
   const empty =
     bannerPack == null &&
+    !biffleIntroVisible(introCard, bannerProductId) &&
     sheet.weeklies.length === 0 &&
     sheet.preview.length === 0 &&
     sheet.top.length === 0;
@@ -248,6 +273,14 @@ export const QuickRechargePopupBiffle = ({
               />
             )}
 
+            <BiffleIntroSlot
+              card={introCard}
+              bannerProductId={bannerPack?.product_id}
+              rowDisabled={rowDisabled}
+              busyLabelFor={busyLabelFor}
+              onBuy={buy}
+            />
+
             {sheet.weeklies.length > 0 && (
               <section className="flex flex-col gap-3">
                 <BiffleSectionTitle>Weekly Pack</BiffleSectionTitle>
@@ -259,6 +292,10 @@ export const QuickRechargePopupBiffle = ({
                       key={key}
                       pack={pack}
                       tone="weekly"
+                      highlighted={isHighlightedSubscription(
+                        plan,
+                        highlightedSubscriptionId,
+                      )}
                       disabled={rowDisabled(key)}
                       busyLabel={busyLabelFor(key)}
                       onBuy={() => buy(pack, "weekly")}

@@ -372,7 +372,7 @@
   }
 
   function biffleBannerHtml() {
-    return '<div style="height:136px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
+    return '<div style="height:112px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
   }
 
   function bifflePackRowHtml(bg, pill) {

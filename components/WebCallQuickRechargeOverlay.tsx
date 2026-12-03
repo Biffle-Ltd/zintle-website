@@ -22,6 +22,9 @@ import {
 } from "../utils/coinStoreVisiblePacks";
 import { getPaymentGatewayFromUrl } from "../utils/paymentGateway";
 import { retainLockUntilCheckoutSettles } from "../utils/paymentCheckoutIframeLoad";
+import { isApiErrorCode } from "../utils/apiRequestError";
+import { bustCoinStoreCatalogCache } from "../utils/bustCoinStoreCatalog";
+import { refreshCoinStoreCatalog } from "../utils/coinStoreRefresh";
 
 export function WebCallQuickRechargeOverlay({
   organisationId,
@@ -163,8 +166,12 @@ export function WebCallQuickRechargeOverlay({
       window.clearTimeout(slowStart);
       if (!result.checkoutLaunched) handoff.onClosed();
       else handoff.armGiveUp();
-    } catch {
+    } catch (err) {
       window.clearTimeout(slowStart);
+      if (isApiErrorCode(err, "intro_coin_pack_already_purchased")) {
+        bustCoinStoreCatalogCache(organisationId, authToken);
+        refreshCoinStoreCatalog();
+      }
       handoff.onClosed();
     }
   };

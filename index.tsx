@@ -190,9 +190,17 @@ import {
   freeTrialToStorePack,
   preferFreeTrialSelection,
   resolveCoinStoreTrialSurface,
+  resolveStoreIntroCard,
   selectionAfterMembershipCheck,
   withholdUnconfirmedTrial,
 } from "./utils/freeTrialOffer";
+import { bustCoinStoreCatalogCache } from "./utils/bustCoinStoreCatalog";
+import {
+  refreshCoinStoreCatalog,
+  setCoinStoreRefresh,
+  setSubscriptionPlansRefresh,
+} from "./utils/coinStoreRefresh";
+import { ApiRequestError, apiErrorCode, isApiErrorCode } from "./utils/apiRequestError";
 import {
   clearTrackedMandate,
   peekTrackedMandate,
@@ -306,10 +314,7 @@ export const setPaymentStatusCallback = (
   showPaymentStatusCallback = callback;
 };
 
-let refreshCoinPacksCallback: (() => void) | null = null;
-export const setRefreshCoinPacksCallback = (callback: (() => void) | null) => {
-  refreshCoinPacksCallback = callback;
-};
+export const setRefreshCoinPacksCallback = setCoinStoreRefresh;
 
 type LastTrackedCoinPurchase = {
   orderId: string;
@@ -401,6 +406,7 @@ type CoinOrderPayload = {
 type CoinOrderApiResponse = {
   detail?: string;
   error_message?: string;
+  error_code?: string;
   data?: CoinOrderPayload;
 };
 
@@ -491,7 +497,11 @@ const createCoinOrder = async (
   });
   const data = (await r.json()) as CoinOrderApiResponse;
   if (!r.ok) {
-    throw new Error(data.error_message || data.detail || "Failed to create order");
+    throw new ApiRequestError(
+      data.error_message || data.detail || "Failed to create order",
+      r.status,
+      apiErrorCode(data),
+    );
   }
 
   return data;
@@ -606,7 +616,8 @@ const validateCoinPackPayment = async (
     }
 
     if (paymentStatus === "SUCCESS") {
-      refreshCoinPacksCallback?.();
+      bustCoinStoreCatalogCache(organisationId, rawToken);
+      refreshCoinStoreCatalog();
     }
 
     if (paymentStatus && !coinCheckoutPollOptionsRef?.suppressPaymentStatusPopup) {
@@ -2437,6 +2448,40 @@ const CoinsPage = ({
       }),
     [isMember, quickRecharge, plansForSurface],
   );
+  const introCard = useMemo(
+    () =>
+      resolveStoreIntroCard({
+        isMember,
+        offer: plansForSurface.freeTrialOffer,
+        plans: plansForSurface.plans,
+      }),
+    [isMember, plansForSurface],
+  );
+
+  const subscriptionRequestRef = useRef(0);
+  const reloadSubscriptionPlans = useCallback(async () => {
+    const auth = resolvePageAuthToken(location.search, organisationId);
+    if (!auth) return;
+    const request = ++subscriptionRequestRef.current;
+    try {
+      const plans = await fetchSubscriptionPlans(auth, organisationId);
+      if (request !== subscriptionRequestRef.current) return;
+      setSubscriptionPlans(plans);
+      setTrialOfferConfirmed(true);
+    } catch (err) {
+      if (request !== subscriptionRequestRef.current) return;
+      console.error("[CoinStore] Subscription packs refresh failed:", err);
+      setSubscriptionPlans((prev) => withholdUnconfirmedTrial(prev));
+      setTrialOfferConfirmed(true);
+    }
+  }, [location.search, organisationId]);
+
+  useEffect(() => {
+    setSubscriptionPlansRefresh(() => {
+      void reloadSubscriptionPlans();
+    });
+    return () => setSubscriptionPlansRefresh(null);
+  }, [reloadSubscriptionPlans]);
 
   // Membership check — seed already applied; this revalidates from network / prefetch.
   useEffect(() => {
@@ -2579,7 +2624,7 @@ const CoinsPage = ({
         }),
       );
 
-      refreshCoinPacksCallback?.();
+      refreshCoinStoreCatalog();
     } catch (err) {
       console.error(
         "[CoinStore] Failed to refresh membership after subscription:",
@@ -2632,7 +2677,7 @@ const CoinsPage = ({
               goneTrialPlanId: null,
             }),
           );
-          refreshCoinPacksCallback?.();
+          refreshCoinStoreCatalog();
           return "member";
         } finally {
           window.clearTimeout(timeout);
@@ -3344,6 +3389,11 @@ const CoinsPage = ({
       else handoff.armGiveUp();
     } catch (e) {
       window.clearTimeout(slowStart);
+      if (isApiErrorCode(e, "intro_coin_pack_already_purchased")) {
+        handoff.onClosed();
+        refreshCoinStoreCatalog();
+        return;
+      }
       console.error("Failed to create coin order from CoinsPage", e);
       handoff.onClosed();
     }
@@ -3496,6 +3546,10 @@ const CoinsPage = ({
       console.log("[CoinStore] Mandate initiate response:", data);
 
       if (!r.ok || !data.success || !data.data) {
+        if (apiErrorCode(data) === "intro_coin_pack_required") {
+          showPaymentStatusCallback?.("FAILED");
+          return false;
+        }
         const errMsg = data.error_message ?? "Failed to initiate subscription";
         console.error("[CoinStore] Mandate initiation failed:", errMsg);
         sendCoinPaymentFailed(pixelContext, failArgs(errMsg));
@@ -3595,6 +3649,7 @@ const CoinsPage = ({
           featuredWeeklyPlan={featuredWeeklyPlan}
           basicWeeklyPlan={basicWeeklyPlan}
           freeTrial={freeTrial}
+          introCard={introCard}
           timerPack={timerPack}
           callContext={quickRechargeCallContext}
           surface={quickRechargeSurface}
@@ -3625,6 +3680,8 @@ const CoinsPage = ({
             basicWeeklyPlan={basicWeeklyPlan}
             subscriptionPlans={plansForSurface.plans}
             freeTrial={freeTrial}
+            introCard={introCard}
+            highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
             timerPack={timerPack}
             offerLimit={null}
             callContext={quickRechargeCallContext}
@@ -3650,6 +3707,8 @@ const CoinsPage = ({
     featuredWeeklyPlan,
     basicWeeklyPlan,
     freeTrial,
+    introCard,
+    highlightedSubscriptionId: plansForSurface.highlightedSubscriptionId,
     paymentInProgress: isPaymentInProgress,
   };
 
@@ -3671,9 +3730,10 @@ const CoinsPage = ({
           />
         </Suspense>
       ) : (
-        <CoinStoreMobile
-          {...coinStoreMobileProps}
-          coinBalance={coinBalance}
+          <CoinStoreMobile
+            {...coinStoreMobileProps}
+            subscriptionPlans={plansForSurface.plans}
+            coinBalance={coinBalance}
           onOpenCoinHistory={openCoinHistory}
           pendingPurchase={pendingPurchase}
         />
@@ -4177,8 +4237,10 @@ const Layout = () => {
     };
   }, [organisationId, location.pathname]);
 
+  const coinPackRequestRef = useRef(0);
   const loadCoinPacks = useCallback(
     async (options?: { silent?: boolean; clearOnMiss?: boolean }) => {
+      const request = ++coinPackRequestRef.current;
       const token = resolvePageAuthToken(location.search, organisationId);
       const cached = readCachedCoinPacks(organisationId, token);
       if (cached != null) {
@@ -4194,11 +4256,18 @@ const Layout = () => {
           organisationId,
           location.search,
         );
+        if (request !== coinPackRequestRef.current) return;
         setCoinPacks(packs);
       } catch {
-        if (cached == null && !options?.silent) setCoinPacks([]);
+        if (
+          request === coinPackRequestRef.current &&
+          cached == null &&
+          !options?.silent
+        ) {
+          setCoinPacks([]);
+        }
       } finally {
-        setCoinPacksLoading(false);
+        if (request === coinPackRequestRef.current) setCoinPacksLoading(false);
       }
     },
     [organisationId, location.search],
@@ -4226,15 +4295,17 @@ const Layout = () => {
     });
   }, [isLoggedIn, loadCoinPacks, needsCoinPacks, organisationId, location.search]);
 
-  // Refresh coin packs after a successful purchase (e.g. one-time packs)
+  // After a coin payment, drop the cached catalog and read it again.
   useEffect(() => {
     setRefreshCoinPacksCallback(() => {
-      void loadCoinPacks({ silent: true });
+      const auth = resolvePageAuthToken(location.search, organisationId);
+      bustCoinStoreCatalogCache(organisationId, auth);
+      void loadCoinPacks({ silent: true, clearOnMiss: true });
     });
     return () => {
       setRefreshCoinPacksCallback(null);
     };
-  }, [loadCoinPacks]);
+  }, [loadCoinPacks, location.search, organisationId]);
 
   // Check JWT changes after CoinStore closes
   useEffect(() => {

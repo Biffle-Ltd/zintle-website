@@ -4,37 +4,29 @@ import {
   parseFreeTrialOffer,
   parseTrialSurfaceFlags,
   withTrialMandatePlanId,
-  type FreeTrialOffer,
 } from "./freeTrialOffer.ts";
+import {
+  highlightedSubscriptionIdFrom,
+  normalizeSubscriptionPlan,
+  parseSubscriptionPacksResponse,
+  plansFromPayload,
+  subscriptionPlansForStore,
+  type CoinStoreSubscriptionPlans,
+  type SubscriptionPacksApiResponse,
+} from "./subscriptionPacksPayload.ts";
 import { HOST } from "./host.ts";
 import { headerSafeToken } from "./headerSafeToken.ts";
 import {
   SUBSCRIPTION_PACKS_CACHE_TTL_MS,
   apiCacheStorageKey,
+  clearApiCache,
   readApiCache,
   takeBootPrefetchJson,
   writeApiCache,
 } from "./webviewApiCache.ts";
 
-export type CoinStoreSubscriptionPlans = {
-  featuredWeeklyPlan: SubscriptionPlan | null;
-  basicWeeklyPlan: SubscriptionPlan | null;
-  /** Every plan from subscription-packs, highest price first. */
-  plans: SubscriptionPlan[];
-  subscriptionPlanIds: number[];
-  showInCoinstore: boolean;
-  showInQuickCoinstore: boolean;
-  freeTrialOffer: FreeTrialOffer;
-};
-
-type SubscriptionPacksApiResponse = {
-  data?: {
-    plans?: unknown[];
-    show_in_coinstore?: unknown;
-    show_in_quick_coinstore?: unknown;
-    free_trial_offer?: unknown;
-  };
-};
+export type { CoinStoreSubscriptionPlans };
+export { parseSubscriptionPacksResponse };
 
 function subscriptionPacksCacheKey(
   organisationId: string,
@@ -52,7 +44,12 @@ function cachedPlansFromStorage(
 ): CoinStoreSubscriptionPlans | null {
   if (!Array.isArray(cached.subscriptionPlanIds)) return null;
   const subscriptionPlanIds = cached.subscriptionPlanIds.filter(isFinitePlanId);
-  if (subscriptionPlanIds.length === 0) return null;
+  const freeTrialOffer = parseFreeTrialOffer(cached.freeTrialOffer);
+  const coinIntro =
+    freeTrialOffer.offerKind === "coin_pack" &&
+    freeTrialOffer.eligible &&
+    freeTrialOffer.introCoinPack != null;
+  if (subscriptionPlanIds.length === 0 && !coinIntro) return null;
 
   const featuredWeeklyPlan = cached.featuredWeeklyPlan
     ? normalizeSubscriptionPlan(cached.featuredWeeklyPlan)
@@ -73,7 +70,6 @@ function cachedPlansFromStorage(
         ),
       );
   const flags = parseTrialSurfaceFlags(cached);
-  const freeTrialOffer = parseFreeTrialOffer(cached.freeTrialOffer);
   const ids = withTrialMandatePlanId(
     subscriptionPlanIds,
     flags.showInCoinstore,
@@ -81,8 +77,10 @@ function cachedPlansFromStorage(
     freeTrialOffer,
   );
   if (!featuredWeeklyPlan) {
-    const trialId = ids.find((id) => id === freeTrialOffer.planId);
-    if (trialId == null || !freeTrialOffer.eligible) return null;
+    if (!coinIntro) {
+      const trialId = ids.find((id) => id === freeTrialOffer.planId);
+      if (trialId == null || !freeTrialOffer.eligible) return null;
+    }
   } else if (!ids.includes(featuredWeeklyPlan.id)) {
     return null;
   }
@@ -97,6 +95,9 @@ function cachedPlansFromStorage(
     subscriptionPlanIds: ids,
     ...flags,
     freeTrialOffer,
+    highlightedSubscriptionId: highlightedSubscriptionIdFrom(
+      (cached as { highlightedSubscriptionId?: unknown }).highlightedSubscriptionId,
+    ),
   };
 }
 
@@ -122,108 +123,32 @@ export const EMPTY_COIN_STORE_PLANS: CoinStoreSubscriptionPlans = {
   showInCoinstore: false,
   showInQuickCoinstore: false,
   freeTrialOffer: HIDDEN_FREE_TRIAL_OFFER,
+  highlightedSubscriptionId: null,
 };
+
+export function clearCachedSubscriptionPlans(
+  organisationId: string,
+  token: string | null,
+): void {
+  const jwtToken = headerSafeToken(token);
+  clearApiCache(subscriptionPacksCacheKey(organisationId, jwtToken));
+}
 
 function rememberSubscriptionPlans(
   organisationId: string,
   token: string | null,
   plans: CoinStoreSubscriptionPlans,
 ): void {
-  if (!token || plans.subscriptionPlanIds.length === 0) return;
+  const keepCoinIntro =
+    plans.freeTrialOffer.offerKind === "coin_pack" &&
+    plans.freeTrialOffer.eligible;
+  if (!token || (plans.subscriptionPlanIds.length === 0 && !keepCoinIntro)) {
+    return;
+  }
   writeApiCache(
     subscriptionPacksCacheKey(organisationId, token),
     plans,
   );
-}
-
-function normalizeSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
-  if (!raw || typeof raw !== "object") return null;
-  const plan = raw as Record<string, unknown>;
-  const id = typeof plan.id === "number" ? plan.id : null;
-  if (id == null) return null;
-
-  const priceRaw = plan.price;
-  const price =
-    typeof priceRaw === "number"
-      ? priceRaw
-      : typeof priceRaw === "string"
-        ? parseFloat(priceRaw)
-        : NaN;
-  if (!Number.isFinite(price)) return null;
-
-  return {
-    id,
-    plan_name: String(plan.plan_name ?? ""),
-    plan_description:
-      typeof plan.plan_description === "string"
-        ? plan.plan_description
-        : undefined,
-    price,
-    plan_duration:
-      typeof plan.plan_duration === "number" ? plan.plan_duration : 0,
-    coin_value:
-      typeof plan.coin_value === "number" ? plan.coin_value : undefined,
-    subscription_id:
-      typeof plan.subscription_id === "string"
-        ? plan.subscription_id
-        : undefined,
-  };
-}
-
-function subscriptionPlansForStore(
-  plans: SubscriptionPlan[],
-): SubscriptionPlan[] {
-  const seen = new Set<number>();
-  return [...plans]
-    .filter((plan) => Number.isFinite(plan.price))
-    .sort((a, b) => b.price - a.price || a.id - b.id)
-    .filter((plan) => {
-      if (seen.has(plan.id)) return false;
-      seen.add(plan.id);
-      return true;
-    });
-}
-
-function partitionCoinStoreSubscriptionPlans(
-  plans: SubscriptionPlan[],
-): Pick<CoinStoreSubscriptionPlans, "featuredWeeklyPlan" | "basicWeeklyPlan"> {
-  const sorted = [...plans].sort((a, b) => b.price - a.price);
-  return {
-    featuredWeeklyPlan: sorted[0] ?? null,
-    basicWeeklyPlan: sorted[1] ?? null,
-  };
-}
-
-function plansFromPayload(
-  json: SubscriptionPacksApiResponse,
-): CoinStoreSubscriptionPlans {
-  const rawPlans: unknown[] = json?.data?.plans ?? [];
-  const plans = subscriptionPlansForStore(
-    rawPlans
-      .map(normalizeSubscriptionPlan)
-      .filter((plan): plan is SubscriptionPlan => plan != null),
-  );
-  const { featuredWeeklyPlan, basicWeeklyPlan } =
-    partitionCoinStoreSubscriptionPlans(plans);
-  const data = json?.data;
-  const flags = parseTrialSurfaceFlags({
-    show_in_coinstore: data?.show_in_coinstore,
-    show_in_quick_coinstore: data?.show_in_quick_coinstore,
-  });
-  const freeTrialOffer = parseFreeTrialOffer(data?.free_trial_offer);
-  return {
-    featuredWeeklyPlan,
-    basicWeeklyPlan,
-    plans,
-    subscriptionPlanIds: withTrialMandatePlanId(
-      plans.map((plan) => plan.id),
-      flags.showInCoinstore,
-      flags.showInQuickCoinstore,
-      freeTrialOffer,
-    ),
-    ...flags,
-    freeTrialOffer,
-  };
 }
 
 /**

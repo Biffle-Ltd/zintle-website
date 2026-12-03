@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BiffleBalanceLabel,
+  BiffleIntroSlot,
   BiffleSectionTitle,
   BiffleStorePackRow,
   HighlightedCoinBanner,
+  biffleIntroVisible,
 } from "./BiffleStoreRows";
 import {
   type CoinStorePack,
@@ -11,13 +13,19 @@ import {
 } from "./CoinStoreMobile";
 import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import {
+  highlightedPlanFirst,
+  isHighlightedSubscription,
   storeCardKey,
   storeWeeklyPlans,
   weeklyPlanToStorePack,
   type StoreCardSurface,
   type StorePendingPurchase,
 } from "../utils/coinStoreVisiblePacks";
-import { type VisibleFreeTrial } from "../utils/freeTrialOffer";
+import {
+  sameProductId,
+  type StoreIntroCard,
+  type VisibleFreeTrial,
+} from "../utils/freeTrialOffer";
 
 type CoinStoreMobileBiffleProps = {
   timerPack: CoinStorePack | null;
@@ -32,6 +40,8 @@ type CoinStoreMobileBiffleProps = {
   /** Every subscription-packs plan. Falls back to the two weekly slots. */
   subscriptionPlans?: SubscriptionPlan[] | null;
   freeTrial?: VisibleFreeTrial | null;
+  introCard?: StoreIntroCard | null;
+  highlightedSubscriptionId?: string | null;
   paymentInProgress?: boolean;
   coinBalance?: number | null;
   onOpenCoinHistory?: (source: "coin_balance" | "help") => void;
@@ -51,6 +61,8 @@ export const CoinStoreMobileBiffle = ({
   basicWeeklyPlan,
   subscriptionPlans = null,
   freeTrial = null,
+  introCard = null,
+  highlightedSubscriptionId = null,
   paymentInProgress = false,
   coinBalance = null,
   onOpenCoinHistory,
@@ -59,19 +71,23 @@ export const CoinStoreMobileBiffle = ({
 }: CoinStoreMobileBiffleProps) => {
   const weeklyPlans = useMemo(
     () =>
-      storeWeeklyPlans({
-        isMember,
-        featuredWeeklyPlan,
-        basicWeeklyPlan,
-        subscriptionPlans,
-        bannerPlanId: freeTrial?.planId,
-      }),
+      highlightedPlanFirst(
+        storeWeeklyPlans({
+          isMember,
+          featuredWeeklyPlan,
+          basicWeeklyPlan,
+          subscriptionPlans,
+          bannerPlanId: freeTrial?.planId,
+        }),
+        highlightedSubscriptionId,
+      ),
     [
       isMember,
       featuredWeeklyPlan,
       basicWeeklyPlan,
       subscriptionPlans,
       freeTrial?.planId,
+      highlightedSubscriptionId,
     ],
   );
 
@@ -108,6 +124,12 @@ export const CoinStoreMobileBiffle = ({
     }> = [];
     if (offers.bannerPack) {
       cards.push({ surface: "coin", pack: offers.bannerPack });
+    }
+    if (
+      introCard?.kind === "coin" &&
+      !sameProductId(introCard.pack.product_id, offers.bannerPack?.product_id)
+    ) {
+      cards.push({ surface: "coin", pack: introCard.pack });
     }
     for (const plan of weeklyPlans) {
       cards.push({ surface: "weekly", pack: { id: plan.id } });
@@ -149,8 +171,10 @@ export const CoinStoreMobileBiffle = ({
   };
 
   const bannerPack = offers.bannerPack;
+  const bannerProductId = bannerPack?.product_id;
   const hasRows =
     bannerPack != null ||
+    biffleIntroVisible(introCard, bannerProductId) ||
     weeklyPlans.length > 0 ||
     offers.exclusive.length > 0 ||
     offers.top.length > 0;
@@ -203,17 +227,30 @@ export const CoinStoreMobileBiffle = ({
           />
         )}
 
+        <BiffleIntroSlot
+          card={introCard}
+          bannerProductId={bannerPack?.product_id}
+          rowDisabled={rowDisabled}
+          busyLabelFor={busyLabelFor}
+          onBuy={buy}
+        />
+
         {weeklyPlans.length > 0 && (
           <section className="flex flex-col gap-3">
             <BiffleSectionTitle>Weekly Pack</BiffleSectionTitle>
             {weeklyPlans.map((plan) => {
               const pack = weeklyPlanToStorePack(plan);
               const key = storeCardKey("weekly", pack);
+              const highlighted = isHighlightedSubscription(
+                plan,
+                highlightedSubscriptionId,
+              );
               return (
                 <BiffleStorePackRow
                   key={key}
                   pack={pack}
                   tone="weekly"
+                  highlighted={highlighted}
                   disabled={rowDisabled(key)}
                   busyLabel={busyLabelFor(key)}
                   onBuy={() => buy(pack, "weekly")}

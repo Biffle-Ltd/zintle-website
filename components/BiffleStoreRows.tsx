@@ -11,6 +11,15 @@ import {
 import { BiffleCoinIcon } from "./BiffleCoinIcon";
 import { useDayCountdown, type CoinStorePack } from "./CoinStoreMobile";
 import { PressableCard } from "./PressableCard";
+import {
+  storeCardKey,
+  type StoreCardSurface,
+} from "../utils/coinStoreVisiblePacks";
+import {
+  biffleIntroVisible,
+  sameProductId,
+  type StoreIntroCard,
+} from "../utils/freeTrialOffer";
 
 export type BifflePackTone = "weekly" | "exclusive" | "top";
 
@@ -118,7 +127,7 @@ export function HighlightedCoinBanner({
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className="relative flex min-h-[136px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-14 py-3.5 font-figtree text-white"
+      className="relative flex min-h-[112px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-14 py-2.5 font-figtree text-white"
     >
       <img
         src={BIFFLE_BANNER_COIN_LEFT_SRC}
@@ -126,7 +135,7 @@ export function HighlightedCoinBanner({
         width={98}
         height={100}
         draggable={false}
-        className="pointer-events-none absolute -bottom-1 -left-8 h-[128px] w-auto max-w-none"
+        className="pointer-events-none absolute -bottom-1 -left-8 h-[108px] w-auto max-w-none"
       />
       <img
         src={BIFFLE_BANNER_COIN_RIGHT_SRC}
@@ -134,9 +143,9 @@ export function HighlightedCoinBanner({
         width={104}
         height={100}
         draggable={false}
-        className="pointer-events-none absolute -right-14 -top-1 h-[128px] w-auto max-w-none"
+        className="pointer-events-none absolute -bottom-1 -right-8 h-[108px] w-auto max-w-none"
       />
-      <span className="relative z-[1] flex w-full min-w-0 max-w-full flex-col items-center gap-1.5 text-center">
+      <span className="relative z-[1] flex w-full min-w-0 max-w-full flex-col items-center gap-1 text-center">
         <span className="text-[15px] font-semibold leading-none tracking-wide">
           Exclusive Offer
         </span>
@@ -158,13 +167,15 @@ export function HighlightedCoinBanner({
             ) : null}
           </span>
         </span>
-        {badge ? (
-          <span className="inline-flex items-center rounded-full bg-[#FFE08A] px-3 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
-            {badge} off
+        <span className="flex flex-wrap items-center justify-center gap-1.5">
+          {badge ? (
+            <span className="inline-flex items-center rounded-full bg-[#FFE08A] px-3 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
+              {badge} off
+            </span>
+          ) : null}
+          <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
+            {clock.hours} H : {clock.minutes} M
           </span>
-        ) : null}
-        <span className="mt-0.5 inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
-          {clock.hours} H : {clock.minutes} M
         </span>
       </span>
     </PressableCard>
@@ -176,6 +187,7 @@ export function BiffleStorePackRow({
   tone,
   disabled,
   busyLabel = null,
+  highlighted = false,
   onBuy,
 }: {
   pack: Pick<
@@ -185,6 +197,7 @@ export function BiffleStorePackRow({
   tone: BifflePackTone;
   disabled: boolean;
   busyLabel?: string | null;
+  highlighted?: boolean;
   onBuy: () => void;
 }) {
   const price = catalogPriceDisplay(pack);
@@ -195,9 +208,10 @@ export function BiffleStorePackRow({
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${ROW_BG[tone]}`}
+      className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${ROW_BG[tone]}${highlighted ? " ring-2 ring-[#7C3AED]" : ""}`}
     >
       <span className="flex shrink-0 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
+        {highlighted ? <span className="sr-only">Highlighted plan. </span> : null}
         <BiffleCoinIcon className="h-7 w-7 shrink-0" />
         <span>{formatBiffleCoins(pack.coins)}</span>
       </span>
@@ -223,3 +237,32 @@ export function BiffleStorePackRow({
     </PressableCard>
   );
 }
+
+/** Intro card for the coin-pack → weekly sequence. The catalog banner already sells the same coin. */
+export function BiffleIntroSlot({
+  card,
+  bannerProductId,
+  rowDisabled,
+  busyLabelFor,
+  onBuy,
+}: {
+  card: StoreIntroCard | null;
+  bannerProductId?: string | null;
+  rowDisabled: (key: string) => boolean;
+  busyLabelFor: (key: string) => string | null;
+  onBuy: (pack: CoinStorePack, surface: StoreCardSurface) => void;
+}) {
+  if (card?.kind !== "coin") return null;
+  if (sameProductId(card.pack.product_id, bannerProductId)) return null;
+  const key = storeCardKey("coin", card.pack);
+  return (
+    <HighlightedCoinBanner
+      pack={card.pack}
+      disabled={rowDisabled(key)}
+      busyLabel={busyLabelFor(key)}
+      onBuy={() => onBuy(card.pack, "coin")}
+    />
+  );
+}
+
+export { biffleIntroVisible };

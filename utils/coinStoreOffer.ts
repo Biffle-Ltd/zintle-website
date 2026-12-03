@@ -98,7 +98,7 @@ export type CatalogPriceDisplay = {
   symbol: string;
   /** Original `amount`, struck through only while a sale price is showing. */
   struck: number | null;
-  /** `discount_percentage` as sent. Null when there is no sale badge. */
+  /** `discount_percentage` as sent. The badge drops the fraction separately. */
   percent: number | null;
 };
 
@@ -124,7 +124,7 @@ export function catalogPriceDisplay(pack: {
   return {
     main: onSale ? discounted : list,
     symbol: symbol ? symbol : "₹",
-    struck: onSale && Number.isFinite(list) ? list : null,
+    struck: onSale && Number.isFinite(list) && list > discounted ? list : null,
     percent:
       onSale && typeof percent === "number" && Number.isFinite(percent)
         ? percent
@@ -152,8 +152,8 @@ export function compareCatalogPayPrice(
  * 10.91 both become -10%. A fraction below 1 has no badge.
  */
 export function formatDiscountBadge(percent: number): string | null {
-  if (!Number.isFinite(percent)) return null;
-  const whole = Math.trunc(Math.abs(percent));
+  if (!Number.isFinite(percent) || !(percent > 0)) return null;
+  const whole = Math.trunc(percent);
   if (whole <= 0) return null;
   return `-${whole}%`;
 }

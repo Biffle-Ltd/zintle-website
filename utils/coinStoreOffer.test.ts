@@ -158,9 +158,12 @@ describe("mapCatalogCoinPack", () => {
       percent: 10.91,
     });
     assert.equal(formatCatalogNumber(pack.discountPercentage), "10.91");
+    assert.equal(formatDiscountBadge(10), "-10%");
     assert.equal(formatDiscountBadge(10.23), "-10%");
     assert.equal(formatDiscountBadge(10.91), "-10%");
+    assert.equal(formatDiscountBadge(9.99), "-9%");
     assert.equal(formatDiscountBadge(0.4), null);
+    assert.equal(formatDiscountBadge(-10.9), null);
     assert.equal(formatCatalogNumber(4999), "4,999");
   });
 
@@ -197,6 +200,31 @@ describe("mapCatalogCoinPack", () => {
     assert.deepEqual([plain, sale].sort(compareCatalogPayPrice).map((p) => p.id), [
       2, 1,
     ]);
+  });
+
+  it("does not strike a list price that is not higher than the sale price", () => {
+    const same = mapCatalogCoinPack({
+      id: 7,
+      coin_value: 100,
+      amount: 49,
+      discounted_price: 49,
+      discount_percentage: 10,
+    });
+    assert.equal(catalogPriceDisplay(same).struck, null);
+    assert.equal(formatDiscountBadge(same.discountPercentage ?? 0), "-10%");
+    const higherSale = mapCatalogCoinPack({
+      id: 8,
+      coin_value: 100,
+      amount: 40,
+      discounted_price: 49,
+      discount_percentage: 10.23,
+    });
+    assert.deepEqual(catalogPriceDisplay(higherSale), {
+      main: 49,
+      symbol: "₹",
+      struck: null,
+      percent: 10.23,
+    });
   });
 
   it("shows the list price alone when the sale price is missing or not above zero", () => {

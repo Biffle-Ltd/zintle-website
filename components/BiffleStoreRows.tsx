@@ -113,23 +113,23 @@ export function BiffleStorePackRow({
       busyLabel={busyLabel}
       className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${ROW_BG[tone]}`}
     >
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
+      <span className="flex shrink-0 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
         <BiffleCoinIcon className="h-7 w-7 shrink-0" />
-        <span className="truncate">{formatBiffleCoins(pack.coins)}</span>
+        <span>{formatBiffleCoins(pack.coins)}</span>
       </span>
-      <span className="flex max-w-[70%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
         {discountBadge ? (
-          <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#FEE2E2] px-1.5 text-[11px] font-semibold tabular-nums leading-none text-[#B91C1C]">
+          <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-[#FEE2E2] px-1.5 text-[11px] font-semibold tabular-nums leading-none text-[#B91C1C]">
             {discountBadge}
             <span className="sr-only"> off</span>
           </span>
         ) : null}
         <span
-          className={`inline-flex h-8 min-w-[4.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold tabular-nums ${PILL[tone]}`}
+          className={`inline-flex min-h-8 min-w-[4.5rem] max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full px-3.5 py-1 text-[14px] font-semibold tabular-nums ${PILL[tone]}`}
         >
-          {formatBiffleAmount(price.main, price.symbol)}
+          <span className="whitespace-nowrap">{formatBiffleAmount(price.main, price.symbol)}</span>
           {price.struck != null ? (
-            <span className="text-[12px] font-medium line-through opacity-70">
+            <span className="whitespace-nowrap text-[12px] font-medium line-through decoration-2">
               <span className="sr-only">was </span>
               {formatBiffleAmount(price.struck, price.symbol)}
             </span>

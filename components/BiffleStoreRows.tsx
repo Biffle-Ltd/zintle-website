@@ -136,17 +136,17 @@ export function HighlightedCoinBanner({
         draggable={false}
         className="pointer-events-none absolute -right-14 -top-1 h-[128px] w-auto max-w-none"
       />
-      <span className="relative z-[1] flex flex-col items-center gap-1.5 text-center">
+      <span className="relative z-[1] flex w-full min-w-0 max-w-full flex-col items-center gap-1.5 text-center">
         <span className="text-[15px] font-semibold leading-none tracking-wide">
           Exclusive Offer
         </span>
-        <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
+        <span className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
           <span className="inline-flex items-center gap-1">
             <BiffleCoinIcon className="h-6 w-6 shrink-0" />
             <span className="font-extrabold">{formatBiffleCoins(pack.coins)}</span>
             {" Coins for"}
           </span>
-          <span className="inline-flex items-center gap-x-1.5 rounded-full bg-white px-2.5 py-1 text-[22px] font-extrabold leading-none text-[#9D174D] shadow-[0_4px_12px_rgba(80,0,40,0.18)]">
+          <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full bg-white px-2.5 py-1 text-[22px] font-extrabold leading-none text-[#9D174D] shadow-[0_4px_12px_rgba(80,0,40,0.18)]">
             <span className="whitespace-nowrap">
               {formatBiffleAmount(price.main, price.symbol)}
             </span>

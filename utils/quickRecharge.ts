@@ -1,9 +1,10 @@
 import type { CoinStorePack, SubscriptionPlan } from "../components/CoinStoreMobile";
-import { creditedCoinCount } from "./coinStoreOffer";
 import {
+  catalogPriceDisplay,
+  creditedCoinCount,
   TIMER_COIN_FALLBACK_PRODUCT_ID,
   TIMER_COIN_PRODUCT_ID,
-} from "../components/CoinStoreMobile";
+} from "./coinStoreOffer.ts";
 
 const START_SESSION_DEFAULT_PRICE = 100;
 
@@ -23,6 +24,8 @@ type PackLike = {
   id: number;
   coins: number;
   price: number;
+  /** Server sale price. Absent means `price` is what the user pays. */
+  discountedPrice?: number;
   name?: string;
   product_id?: string;
   total_coins?: number;
@@ -30,6 +33,12 @@ type PackLike = {
   bonus?: number;
   bonus_percent?: number;
 };
+
+/** What the user is charged. List `price` stays on the pack for the strike-through. */
+function payPrice(pack: { price: number; discountedPrice?: number }): number {
+  const main = catalogPriceDisplay(pack).main;
+  return Number.isFinite(main) ? main : Number.POSITIVE_INFINITY;
+}
 
 /** Coins that land in the wallet. `total_coins` when the catalog sends it. */
 function coverageCoins(pack: PackLike): number {
@@ -109,7 +118,9 @@ export function coinsNeededForOneMinute(
 export type RecommendablePack = {
   id: number;
   coins: number;
+  /** Catalog list price. Ranking uses `payPrice`, not this field. */
   price: number;
+  discountedPrice?: number;
   name?: string;
   isWeekly: boolean;
 };
@@ -134,7 +145,8 @@ export function recommendLowestPackForOneMinute(
   if (sufficient.length === 0) return null;
 
   return [...sufficient].sort((a, b) => {
-    if (a.price !== b.price) return a.price - b.price;
+    const delta = payPrice(a) - payPrice(b);
+    if (delta !== 0) return delta;
     if (a.isWeekly !== b.isWeekly) return a.isWeekly ? -1 : 1;
     return a.id - b.id;
   })[0];
@@ -152,6 +164,9 @@ function toRecommendablePack(
     id: pack.id,
     coins: coverageCoins(pack),
     price: pack.price,
+    ...(pack.discountedPrice != null
+      ? { discountedPrice: pack.discountedPrice }
+      : {}),
     name: pack.name,
     isWeekly,
   };
@@ -204,8 +219,8 @@ export function resolveStartSessionDefaultPack(options: {
     oneTimeCandidates.find(
       (p) =>
         p.product_id === TIMER_COIN_PRODUCT_ID &&
-        isStartSessionDefaultPrice(p.price),
-    ) ?? oneTimeCandidates.find((p) => isStartSessionDefaultPrice(p.price));
+        isStartSessionDefaultPrice(payPrice(p)),
+    ) ?? oneTimeCandidates.find((p) => isStartSessionDefaultPrice(payPrice(p)));
   if (oneTime100) return toRecommendablePack(oneTime100, false);
 
   return null;
@@ -219,7 +234,7 @@ export function resolveInCallDefaultPack(
     (p) => p.product_id === TIMER_COIN_FALLBACK_PRODUCT_ID,
   );
   if (byProductId) return byProductId;
-  const byPrice = packs.find((p) => p.price === 149);
+  const byPrice = packs.find((p) => payPrice(p) === 149);
   if (byPrice) return byPrice;
   return packs[0] ?? null;
 }
@@ -268,13 +283,16 @@ export function buildRecommendablePacks(options: {
       });
     }
   } else if (timerPack) {
-      push({
-        id: timerPack.id,
-        coins: coverageCoins(timerPack),
-        price: timerPack.price,
-        name: timerPack.name,
-        isWeekly: false,
-      });
+    push({
+      id: timerPack.id,
+      coins: coverageCoins(timerPack),
+      price: timerPack.price,
+      ...(timerPack.discountedPrice != null
+        ? { discountedPrice: timerPack.discountedPrice }
+        : {}),
+      name: timerPack.name,
+      isWeekly: false,
+    });
   }
 
   for (const pack of packs) {
@@ -282,7 +300,7 @@ export function buildRecommendablePacks(options: {
     if (
       !isMember &&
       basicWeeklyPlan &&
-      pack.price === basicWeeklyPlan.price
+      payPrice(pack) === basicWeeklyPlan.price
     ) {
       // Mirror popup filtering: hide duplicate-priced micropack vs basic weekly.
       continue;
@@ -291,6 +309,9 @@ export function buildRecommendablePacks(options: {
       id: pack.id,
       coins: coverageCoins(pack),
       price: pack.price,
+      ...(pack.discountedPrice != null
+        ? { discountedPrice: pack.discountedPrice }
+        : {}),
       name: pack.name,
       isWeekly: false,
     });

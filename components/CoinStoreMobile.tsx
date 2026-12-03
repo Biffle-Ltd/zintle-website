@@ -3,6 +3,8 @@ import {
   comparePackPrice,
   packCardFigures,
   splitCoinStoreOffers,
+  TIMER_COIN_FALLBACK_PRODUCT_ID,
+  TIMER_COIN_PRODUCT_ID,
 } from "../utils/coinStoreOffer";
 import { uniqueWeeklyPlans, weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
 import { freeTrialThenLabel, freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
@@ -15,8 +17,7 @@ import {
 import { PressableCard } from "./PressableCard";
 import { StoreTopGlow } from "./StoreTopGlow";
 
-export const TIMER_COIN_PRODUCT_ID = "coin_100";
-export const TIMER_COIN_FALLBACK_PRODUCT_ID = "coin_149";
+export { TIMER_COIN_FALLBACK_PRODUCT_ID, TIMER_COIN_PRODUCT_ID };
 
 const TIMER_COIN_PRODUCT_IDS = [
   TIMER_COIN_PRODUCT_ID,

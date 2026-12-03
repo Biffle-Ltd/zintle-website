@@ -1,5 +1,10 @@
 import type { CoinStorePack } from "../components/CoinStoreMobile";
 
+/** One-time pack quick recharge treats as the ₹100 start-session default. */
+export const TIMER_COIN_PRODUCT_ID = "coin_100";
+/** One-time pack quick recharge treats as the ₹149 in-call default. */
+export const TIMER_COIN_FALLBACK_PRODUCT_ID = "coin_149";
+
 type BonusPack = Pick<
   CoinStorePack,
   | "coins"
@@ -172,16 +177,21 @@ export function formatCatalogNumber(amount: number): string {
  * Marks the one catalog pack whose `product_id` is `highlighted_product_id`.
  * That pack is the top banner. It is not a discount and not a second copy of the row.
  */
+function catalogProductId(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
 export function markBannerCoinPack<T extends { product_id?: string }>(
   packs: T[],
   highlightedProductId: unknown,
 ): Array<T & { isBannerPack?: boolean }> {
-  const id =
-    typeof highlightedProductId === "string" ? highlightedProductId.trim() : "";
+  const id = catalogProductId(highlightedProductId);
   if (!id) return packs;
   let marked = false;
   return packs.map((pack) => {
-    if (marked || pack.product_id !== id) return pack;
+    if (marked || catalogProductId(pack.product_id) !== id) return pack;
     marked = true;
     return { ...pack, isBannerPack: true };
   });

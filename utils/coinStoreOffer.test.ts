@@ -43,6 +43,27 @@ describe("markBannerCoinPack", () => {
     assert.equal(markBannerCoinPack(packs, "  ")[0]?.isBannerPack, undefined);
     assert.equal(markBannerCoinPack(packs, "coin_500")[0]?.isBannerPack, undefined);
   });
+
+  it("trims ids and marks only the first match", () => {
+    const packs = markBannerCoinPack(
+      [
+        { id: 1, product_id: " coin_29 " },
+        { id: 2, product_id: "coin_29" },
+      ],
+      "coin_29",
+    );
+    assert.equal(packs[0]?.isBannerPack, true);
+    assert.equal(packs[1]?.isBannerPack, undefined);
+    const numeric = markBannerCoinPack(
+      [{ id: 3, product_id: "29" }],
+      29,
+    );
+    assert.equal(numeric[0]?.isBannerPack, true);
+    assert.equal(
+      markBannerCoinPack([{ id: 8, product_id: "coin_29" }], 29)[0]?.isBannerPack,
+      undefined,
+    );
+  });
 });
 
 describe("packCardFigures", () => {

@@ -180,6 +180,9 @@ body {
 .znw-nav-links a.active, .znw-nav-links button.znw-navbtn.active { font-weight: 700; }
 .znw-logo-link { display: flex; align-items: center; text-decoration: none; }
 .znw-logo-svg { display: block; }
+.znw-brand { display: inline-flex; align-items: center; }
+.znw-brand img { height: 100%; width: auto; display: block; }
+.znw-brand svg { height: 78%; width: auto; display: block; }
 /* Mobile hamburger — hidden on desktop, shown at ≤1120px via media query */
 .znw-menu-btn { display: none; background: none; border: none; cursor: pointer; }
 .znw-head-actions { display: flex; align-items: center; gap: 10px; }

@@ -1,5 +1,6 @@
 export const SITE_ORIGIN = "https://zintle.ai";
-export const SITE_OG_IMAGE = `${SITE_ORIGIN}/zintle_logo.png`;
+export const SITE_OG_IMAGE = `${SITE_ORIGIN}/zintle-og.png`;
+export const SITE_ICON = `${SITE_ORIGIN}/zintle-icon.png`;
 export const DEFAULT_PAGE_TITLE = "Zintle: AI Personas Who Actually Get You";
 /** Title product routes used before the marketing refresh. Keep it on those routes. */
 export const APP_SHELL_DOCUMENT_TITLE = "Zintle AI - Interactive Storytelling";
@@ -115,7 +116,7 @@ export const ORGANIZATION_JSON_LD = {
   name: "Zintle",
   legalName: "Sofnics Tech Labs Pvt. Ltd.",
   url: SITE_ORIGIN,
-  logo: SITE_OG_IMAGE,
+  logo: SITE_ICON,
   sameAs: [
     "https://x.com/zintleapp",
     "https://www.instagram.com/zintleapp/",

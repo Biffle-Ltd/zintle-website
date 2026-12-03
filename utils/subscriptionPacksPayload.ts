@@ -38,7 +38,7 @@ export function highlightedSubscriptionIdFrom(value: unknown): string | null {
 export function normalizeSubscriptionPlan(raw: unknown): SubscriptionPlan | null {
   if (!raw || typeof raw !== "object") return null;
   const plan = raw as Record<string, unknown>;
-  const id = typeof plan.id === "number" ? plan.id : null;
+  const id = typeof plan.id === "number" && Number.isInteger(plan.id) ? plan.id : null;
   if (id == null) return null;
 
   const priceRaw = plan.price;
@@ -70,13 +70,14 @@ export function normalizeSubscriptionPlan(raw: unknown): SubscriptionPlan | null
 export function subscriptionPlansForStore(
   plans: SubscriptionPlan[],
 ): SubscriptionPlan[] {
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   return [...plans]
     .filter((plan) => Number.isFinite(plan.price))
     .sort((a, b) => b.price - a.price || a.id - b.id)
     .filter((plan) => {
-      if (seen.has(plan.id)) return false;
-      seen.add(plan.id);
+      const key = (plan.subscription_id ?? "").trim() || `#${plan.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
 }

@@ -125,6 +125,7 @@ export const QuickRechargePopupBiffle = ({
         basicWeeklyPlan,
         subscriptionPlans,
         bannerPlanId: freeTrial?.planId,
+        keepSubscriptionId: highlightedSubscriptionId,
       }),
       highlightedSubscriptionId,
     );

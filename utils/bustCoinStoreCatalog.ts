@@ -1,3 +1,4 @@
+import { retireInFlightCatalogFetches } from "./catalogFetchEpoch.ts";
 import { clearCachedCoinPacks } from "./coinPacksApi.ts";
 import { clearCachedSubscriptionPlans } from "./subscriptionPlansApi.ts";
 import { discardBootPrefetch } from "./webviewApiCache.ts";
@@ -7,6 +8,7 @@ export function bustCoinStoreCatalogCache(
   organisationId: string,
   token: string | null,
 ): void {
+  retireInFlightCatalogFetches();
   if (typeof window !== "undefined") {
     discardBootPrefetch(window.__ZNW_COIN_PACKS);
     discardBootPrefetch(window.__ZNW_SUBSCRIPTION_PACKS);

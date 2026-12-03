@@ -226,20 +226,29 @@ export function storeWeeklyPlans(options: {
   subscriptionPlans?: SubscriptionPlan[] | null;
   /** Banner already sells this plan. A second row would show a different price. */
   bannerPlanId?: number | null;
+  /** This subscription stays even when its numeric id matches the trial banner. */
+  keepSubscriptionId?: string | null;
 }): SubscriptionPlan[] {
   if (options.isMember) return [];
   const source =
     options.subscriptionPlans && options.subscriptionPlans.length > 0
       ? options.subscriptionPlans
       : [options.featuredWeeklyPlan, options.basicWeeklyPlan];
-  const seen = new Set<number>();
+  const keep = (options.keepSubscriptionId ?? "").trim();
+  const seen = new Set<string>();
   return source.flatMap((plan) => {
     if (plan == null || !(Number(plan.price) > 0)) return [];
-    if (options.bannerPlanId != null && plan.id === options.bannerPlanId) {
+    const subscriptionId = (plan.subscription_id ?? "").trim();
+    if (
+      options.bannerPlanId != null &&
+      plan.id === options.bannerPlanId &&
+      (!keep || subscriptionId !== keep)
+    ) {
       return [];
     }
-    if (seen.has(plan.id)) return [];
-    seen.add(plan.id);
+    const key = subscriptionId || `#${plan.id}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
     return [plan];
   });
 }

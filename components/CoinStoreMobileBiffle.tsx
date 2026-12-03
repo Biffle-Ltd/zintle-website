@@ -78,6 +78,7 @@ export const CoinStoreMobileBiffle = ({
           basicWeeklyPlan,
           subscriptionPlans,
           bannerPlanId: freeTrial?.planId,
+          keepSubscriptionId: highlightedSubscriptionId,
         }),
         highlightedSubscriptionId,
       ),

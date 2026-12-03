@@ -14,6 +14,11 @@ import {
   type CoinStoreSubscriptionPlans,
   type SubscriptionPacksApiResponse,
 } from "./subscriptionPacksPayload.ts";
+import {
+  beginCatalogFetch,
+  catalogFetchIsCurrent,
+  StaleCatalogFetch,
+} from "./catalogFetchEpoch.ts";
 import { HOST } from "./host.ts";
 import { headerSafeToken } from "./headerSafeToken.ts";
 import {
@@ -161,6 +166,7 @@ export async function fetchSubscriptionPlans(
   signal?: AbortSignal,
 ): Promise<CoinStoreSubscriptionPlans> {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  const started = beginCatalogFetch();
   const jwtToken = headerSafeToken(token);
   const pre =
     typeof window !== "undefined" ? window.__ZNW_SUBSCRIPTION_PACKS : undefined;
@@ -169,8 +175,10 @@ export async function fetchSubscriptionPlans(
     organisationId,
     Boolean(jwtToken),
   );
+  if (!catalogFetchIsCurrent(started)) throw new StaleCatalogFetch();
   if (boot?.ok) {
     const plans = plansFromPayload(boot.json);
+    if (!catalogFetchIsCurrent(started)) throw new StaleCatalogFetch();
     rememberSubscriptionPlans(organisationId, jwtToken, plans);
     return plans;
   }
@@ -190,6 +198,8 @@ export async function fetchSubscriptionPlans(
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const json = (await response.json()) as SubscriptionPacksApiResponse;
   const plans = plansFromPayload(json);
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (!catalogFetchIsCurrent(started)) throw new StaleCatalogFetch();
   rememberSubscriptionPlans(organisationId, jwtToken, plans);
   return plans;
 }

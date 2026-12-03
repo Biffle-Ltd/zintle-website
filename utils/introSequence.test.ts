@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ApiRequestError, isApiErrorCode } from "./apiRequestError.ts";
 import {
+  beginCatalogFetch,
+  catalogFetchIsCurrent,
+  isStaleCatalogFetch,
+  retireInFlightCatalogFetches,
+  StaleCatalogFetch,
+} from "./catalogFetchEpoch.ts";
+import {
   biffleIntroVisible,
   introCardFromFreePlanInfo,
   parseFreeTrialOffer,
   resolveStoreIntroCard,
   withTrialMandatePlanId,
+  withholdUnconfirmedTrial,
 } from "./freeTrialOffer.ts";
 import {
   highlightedPlanFirst,
@@ -218,6 +226,84 @@ describe("in-app intro sequence", () => {
     const card = resolveStoreIntroCard({ isMember: false, offer, plans: [] });
     assert.equal(biffleIntroVisible(card, "coin_29"), false);
     assert.equal(biffleIntroVisible(card, "coin_49"), true);
+  });
+
+  it("does not sell a different plan when active_free_plan is missing from the list", () => {
+    assert.equal(
+      introCardFromFreePlanInfo({
+        data: {
+          intro_coin_pack: null,
+          active_free_plan: "coin_pack_29",
+          plans: [weekly100],
+        },
+      }),
+      null,
+    );
+  });
+
+  it("keeps two plans that share a numeric id and differ by subscription id", () => {
+    const parsed = parseSubscriptionPacksResponse({
+      data: {
+        plans: [{ ...weekly100, id: 5 }, weekly29],
+        highlighted_subscription_id: "coin_pack_29",
+        free_trial_offer: {
+          offer_kind: "subscription",
+          subscription_id: "coin_pack_29",
+        },
+      },
+    });
+    assert.deepEqual(
+      parsed.plans.map((plan) => plan.subscription_id).sort(),
+      ["coin_pack_100", "coin_pack_29"],
+    );
+  });
+
+  it("does not hide the highlighted weekly plan when its id matches the old trial", () => {
+    const parsed = parseSubscriptionPacksResponse({
+      data: {
+        plans: [weekly29, weekly100],
+        highlighted_subscription_id: "coin_pack_29",
+      },
+    });
+    const rows = storeWeeklyPlans({
+      isMember: false,
+      featuredWeeklyPlan: null,
+      basicWeeklyPlan: null,
+      subscriptionPlans: parsed.plans,
+      bannerPlanId: 5,
+      keepSubscriptionId: "coin_pack_29",
+    });
+    assert.equal(rows.some((plan) => plan.subscription_id === "coin_pack_29"), true);
+  });
+
+  it("leaves the one-time pack on screen when a refresh fails", () => {
+    const offer = parseFreeTrialOffer(coinPackOffer);
+    const kept = withholdUnconfirmedTrial({
+      featuredWeeklyPlan: null,
+      basicWeeklyPlan: null,
+      subscriptionPlanIds: [],
+      showInCoinstore: true,
+      showInQuickCoinstore: true,
+      freeTrialOffer: offer,
+    });
+    assert.equal(kept.freeTrialOffer, offer);
+    assert.equal(kept.showInCoinstore, true);
+  });
+
+  it("ignores a fractional pack id", () => {
+    const offer = parseFreeTrialOffer({
+      ...coinPackOffer,
+      intro_coin_pack: { ...coinPackOffer.intro_coin_pack, id: 8.5 },
+    });
+    assert.equal(offer.eligible, false);
+    assert.equal(offer.introCoinPack, null);
+  });
+
+  it("drops a catalog response that started before the purchase bust", () => {
+    const started = beginCatalogFetch();
+    retireInFlightCatalogFetches();
+    assert.equal(catalogFetchIsCurrent(started), false);
+    assert.equal(isStaleCatalogFetch(new StaleCatalogFetch()), true);
   });
 
   it("recognises the two checkout responses", () => {

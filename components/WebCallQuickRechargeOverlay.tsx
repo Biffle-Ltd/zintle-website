@@ -5,6 +5,10 @@ import { QuickRechargePopup } from "./QuickRechargePopup";
 import { QuickRechargePopupBiffle } from "./QuickRechargePopupBiffle";
 import { isBiffleOrganisationId } from "../utils/organisationIdFromUrl";
 import { fetchCoinPackDetails } from "../utils/coinPacksApi";
+import { fetchSubscriptionPlans } from "../utils/subscriptionPlansApi";
+import type { CoinStoreSubscriptionPlans } from "../utils/subscriptionPacksPayload";
+import { resolveStoreIntroCard } from "../utils/freeTrialOffer";
+import { isStaleCatalogFetch } from "../utils/catalogFetchEpoch";
 import type { AfterCheckoutPollResult } from "../utils/coinCheckoutOptions";
 import { catalogPriceDisplay } from "../utils/coinStoreOffer";
 import {
@@ -25,6 +29,16 @@ import { retainLockUntilCheckoutSettles } from "../utils/paymentCheckoutIframeLo
 import { isApiErrorCode } from "../utils/apiRequestError";
 import { bustCoinStoreCatalogCache } from "../utils/bustCoinStoreCatalog";
 import { refreshCoinStoreCatalog } from "../utils/coinStoreRefresh";
+
+function gridFromCatalog(all: CoinStorePack[], biffle: boolean): CoinStorePack[] {
+  const micropacks = all.filter((pack) => pack.is_micropack);
+  if (biffle) return micropacks.length > 0 ? micropacks : all;
+  const featured = all.find(
+    (pack) => !pack.is_micropack && /recommend/i.test(pack.name ?? ""),
+  );
+  const quick = featured ? [...micropacks, featured] : micropacks;
+  return quick.length > 0 ? quick : all;
+}
 
 export function WebCallQuickRechargeOverlay({
   organisationId,
@@ -57,6 +71,8 @@ export function WebCallQuickRechargeOverlay({
   const isBiffle = isBiffleOrganisationId(organisationId);
   const location = useLocation();
   const [catalog, setCatalog] = useState<CoinStorePack[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] =
+    useState<CoinStoreSubscriptionPlans | null>(null);
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [packs, setPacks] = useState<CoinStorePack[]>([]);
   const [selected, setSelected] = useState<CoinStorePack | null>(null);
@@ -71,6 +87,7 @@ export function WebCallQuickRechargeOverlay({
   > | null>(null);
   const [loading, setLoading] = useState(true);
   const payingRef = useRef(false);
+  const aliveRef = useRef(true);
 
   const callContext: QuickRechargeCallContext = useMemo(
     () => ({
@@ -81,25 +98,51 @@ export function WebCallQuickRechargeOverlay({
     [walletBalance, callPrice],
   );
 
+  const applyCatalog = (all: CoinStorePack[]) => {
+    const grid = gridFromCatalog(all, isBiffle);
+    setCatalog(all);
+    setPacks(grid);
+    const current = selectedRef.current;
+    const stillThere =
+      current != null &&
+      all.some(
+        (row) =>
+          row.id === current.id &&
+          (row.product_id ?? "") === (current.product_id ?? ""),
+      );
+    if (stillThere) return;
+    const pick = grid[0] ?? null;
+    selectedRef.current = pick;
+    setSelected(pick);
+    setHeaderPack(pick ? { coins: pick.coins, price: pick.price } : null);
+  };
+
+  const reloadCallCatalog = () => {
+    void fetchCoinPackDetails(organisationId, window.location.search)
+      .then((all) => {
+        if (aliveRef.current) applyCatalog(all);
+      })
+      .catch((err) => {
+        if (isStaleCatalogFetch(err)) return;
+      });
+    if (!isBiffle || !authToken) return;
+    void fetchSubscriptionPlans(authToken, organisationId)
+      .then((plans) => {
+        if (aliveRef.current) setSubscriptionPlans(plans);
+      })
+      .catch((err) => {
+        if (isStaleCatalogFetch(err)) return;
+      });
+  };
+
   useEffect(() => {
     let cancelled = false;
+    aliveRef.current = true;
     void fetchCoinPackDetails(organisationId, window.location.search)
       .then((all) => {
         if (cancelled) return;
         setCatalog(all);
-        const micropacks = all.filter((p) => p.is_micropack);
-        const grid = isBiffle
-          ? micropacks.length > 0
-            ? micropacks
-            : all
-          : (() => {
-              const featured = all.find(
-                (pack) =>
-                  !pack.is_micropack && /recommend/i.test(pack.name ?? ""),
-              );
-              const quick = featured ? [...micropacks, featured] : micropacks;
-              return quick.length > 0 ? quick : all;
-            })();
+        const grid = gridFromCatalog(all, isBiffle);
         setPacks(grid);
         const recommended = recommendLowestPackForOneMinute(
           callContext,
@@ -119,14 +162,25 @@ export function WebCallQuickRechargeOverlay({
           setHeaderPack({ coins: pick.coins, price: pick.price });
         }
       })
-      .catch(() => {
-        if (!cancelled) setPacks([]);
+      .catch((err) => {
+        if (cancelled || isStaleCatalogFetch(err)) return;
+        setPacks([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+    if (isBiffle && authToken) {
+      void fetchSubscriptionPlans(authToken, organisationId)
+        .then((plans) => {
+          if (!cancelled) setSubscriptionPlans(plans);
+        })
+        .catch((err) => {
+          if (isStaleCatalogFetch(err)) return;
+        });
+    }
     return () => {
       cancelled = true;
+      aliveRef.current = false;
     };
     // Load packs once when the sheet opens. Wallet ticks must not reset the pick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,6 +225,7 @@ export function WebCallQuickRechargeOverlay({
       if (isApiErrorCode(err, "intro_coin_pack_already_purchased")) {
         bustCoinStoreCatalogCache(organisationId, authToken);
         refreshCoinStoreCatalog();
+        reloadCallCatalog();
       }
       handoff.onClosed();
     }
@@ -232,6 +287,21 @@ export function WebCallQuickRechargeOverlay({
     pendingPurchase,
   };
 
+  const offerKind = subscriptionPlans?.freeTrialOffer.offerKind;
+  const weeklyFollowUp =
+    subscriptionPlans != null &&
+    (subscriptionPlans.highlightedSubscriptionId != null ||
+      offerKind === "subscription");
+  const callIntro =
+    subscriptionPlans != null &&
+    (offerKind === "coin_pack" || offerKind === "subscription")
+      ? resolveStoreIntroCard({
+          isMember: false,
+          offer: subscriptionPlans.freeTrialOffer,
+          plans: subscriptionPlans.plans,
+        })
+      : null;
+
   if (!isBiffle) {
     return (
       <div className="absolute inset-0 z-20 flex items-end justify-center">
@@ -292,6 +362,13 @@ export function WebCallQuickRechargeOverlay({
           <QuickRechargePopupBiffle
             layout="sheet"
             packs={showAllPacks ? catalog : packs}
+            subscriptionPlans={weeklyFollowUp ? subscriptionPlans?.plans ?? null : null}
+            highlightedSubscriptionId={
+              weeklyFollowUp
+                ? subscriptionPlans?.highlightedSubscriptionId ?? null
+                : null
+            }
+            introCard={callIntro}
             offerLimit={showAllPacks ? null : 3}
             onMorePlans={showAllPacks ? undefined : openMorePacks}
             selectedPackageId={selected?.id ?? null}

@@ -102,7 +102,7 @@ function parseAmount(value: unknown): number | null {
 }
 
 function parsePlanId(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isInteger(value)) return value;
   if (typeof value === "string" && value.trim()) {
     const n = Number(value);
     if (Number.isInteger(n)) return n;
@@ -293,8 +293,8 @@ export function resolveStoreIntroCard(options: {
 /**
  * In-app GET free-plan/info (no `source=campaign`).
  * A coin pack is shown only when the body has the pack, no plans, and no
- * active plan. After purchase, the weekly plan is `plans[0]` when that is
- * the active id, otherwise the plan whose `subscription_id` matches.
+ * active plan. After purchase, only the plan whose `subscription_id` matches
+ * `active_free_plan` is shown. A different `plans[0]` is not a substitute.
  */
 export function introCardFromFreePlanInfo(raw: unknown): StoreIntroCard | null {
   if (!raw || typeof raw !== "object") return null;
@@ -316,7 +316,6 @@ export function introCardFromFreePlanInfo(raw: unknown): StoreIntroCard | null {
       .filter((plan): plan is SubscriptionPlan => plan != null);
     const matched =
       plans.find((plan) => (plan.subscription_id ?? "").trim() === active) ??
-      plans[0] ??
       null;
     if (matched == null || !(matched.price > 0)) return null;
     return { kind: "plan", plan: matched };
@@ -480,11 +479,14 @@ export function omitWeeklyPlanMatchingTrial(
 }
 
 /**
- * A cached eligible offer is not proof the user can still penny-drop.
- * Hide the card and drop a trial-only mandate id until a fresh response confirms it.
+ * A cached eligible penny-drop is not proof the user can still start it.
+ * Hide that card and drop a trial-only mandate id until a fresh response confirms it.
+ * The one-time pack and the weekly plan that follows it are not penny-drops:
+ * a failed refresh must leave them on screen.
  * Weekly cards that share the id stay, at their listed price.
  */
 export function withholdUnconfirmedTrial<T extends PlansWithTrial>(plans: T): T {
+  if (plans.freeTrialOffer.offerKind !== "legacy") return plans;
   const trialId = plans.freeTrialOffer.planId;
   const offerWasEligible = plans.freeTrialOffer.eligible && trialId != null;
   const weeklyIds = new Set(

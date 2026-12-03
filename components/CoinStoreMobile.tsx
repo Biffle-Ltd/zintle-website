@@ -522,13 +522,15 @@ export function SequencedIntroCard({
             </span>
           ) : null}
         </span>
-        {badge ? (
-          <span className="rounded-full bg-[#FFE08A] px-2 py-1 text-[11px] font-semibold leading-none text-[#7A2E00]">
-            {badge} off
+        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
+          {badge ? (
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#FFE08A] px-2.5 py-1 text-[14px] font-extrabold leading-none text-[#7A2E00]">
+              {badge} off
+            </span>
+          ) : null}
+          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[12px] font-semibold leading-none tracking-wide">
+            {countdown}
           </span>
-        ) : null}
-        <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide">
-          {countdown}
         </span>
       </PressableCard>
     );

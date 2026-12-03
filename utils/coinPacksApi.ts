@@ -6,6 +6,11 @@ import {
   markBannerCoinPack,
   type CatalogCoinPackRow,
 } from "./coinStoreOffer.ts";
+import {
+  beginCatalogFetch,
+  catalogFetchIsCurrent,
+  StaleCatalogFetch,
+} from "./catalogFetchEpoch.ts";
 import { HOST } from "./host.ts";
 import { resolvePageAuthToken } from "./authStorage.ts";
 import {
@@ -60,6 +65,13 @@ function isValidCachedPack(row: unknown): row is CoinStorePack {
   );
 }
 
+export function clearCachedCoinPacks(
+  organisationId: string,
+  token: string | null,
+): void {
+  clearApiCache(coinPacksCacheKey(organisationId, token));
+}
+
 /** `null` = cache miss. `[]` = confirmed empty catalog. */
 export function readCachedCoinPacks(
   organisationId: string,
@@ -88,10 +100,22 @@ function rememberCoinPacks(
  * so the WebView `/coins` request starts before the React bundle parses.
  * Keep the prefetch URL in `znw-boot.js` in sync with `HOST` in `utils/host.ts`.
  */
+function commitCatalogPacks(
+  started: number,
+  organisationId: string,
+  jwtToken: string | null,
+  packs: CoinStorePack[] | null,
+): CoinStorePack[] {
+  if (!catalogFetchIsCurrent(started)) throw new StaleCatalogFetch();
+  if (!packs) return [];
+  return rememberCoinPacks(organisationId, jwtToken, packs);
+}
+
 export async function fetchCoinPackDetails(
   organisationId: string,
   search: string,
 ): Promise<CoinStorePack[]> {
+  const started = beginCatalogFetch();
   const jwtToken = resolvePageAuthToken(search, organisationId);
   const hasAuth = Boolean(jwtToken);
 
@@ -100,10 +124,11 @@ export async function fetchCoinPackDetails(
     organisationId,
     hasAuth,
   );
+  if (!catalogFetchIsCurrent(started)) throw new StaleCatalogFetch();
   if (boot?.ok) {
     const packs = parsePacksPayload(boot.json);
     if (packs) {
-      return rememberCoinPacks(organisationId, jwtToken, packs);
+      return commitCatalogPacks(started, organisationId, jwtToken, packs);
     }
   }
 
@@ -122,6 +147,5 @@ export async function fetchCoinPackDetails(
   const data = (await r.json()) as CoinPacksApiResponse;
   const packs = parsePacksPayload(data);
   // Invalid payload: same as before — empty catalog, do not cache garbage.
-  if (!packs) return [];
-  return rememberCoinPacks(organisationId, jwtToken, packs);
+  return commitCatalogPacks(started, organisationId, jwtToken, packs);
 }

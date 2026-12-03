@@ -167,13 +167,13 @@ export function HighlightedCoinBanner({
             ) : null}
           </span>
         </span>
-        <span className="flex flex-wrap items-center justify-center gap-1.5">
+        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
           {badge ? (
-            <span className="inline-flex items-center rounded-full bg-[#FFE08A] px-3 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#FFE08A] px-2.5 py-1 text-[16px] font-extrabold leading-none text-[#7A2E00]">
               {badge} off
             </span>
           ) : null}
-          <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
+          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#1A1208]/55 px-2.5 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
             {clock.hours} H : {clock.minutes} M
           </span>
         </span>

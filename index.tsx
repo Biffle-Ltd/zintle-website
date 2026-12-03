@@ -201,6 +201,7 @@ import {
   setSubscriptionPlansRefresh,
 } from "./utils/coinStoreRefresh";
 import { ApiRequestError, apiErrorCode, isApiErrorCode } from "./utils/apiRequestError";
+import { isStaleCatalogFetch } from "./utils/catalogFetchEpoch";
 import {
   clearTrackedMandate,
   peekTrackedMandate,
@@ -465,7 +466,8 @@ async function syncCoinStoreMembershipState(
   try {
     const plans = await fetchSubscriptionPlans(token, organisationId, signal);
     return { isMember: false, ...plans };
-  } catch {
+  } catch (err) {
+    if (isStaleCatalogFetch(err)) throw err;
     // Same as before: plans fetch failed → coin packs only, never a stale mandate CTA.
     return {
       isMember: true,
@@ -495,7 +497,15 @@ const createCoinOrder = async (
       payment_gateway: PAYMENT_GATEWAY_MAP[gateway],
     }),
   });
-  const data = (await r.json()) as CoinOrderApiResponse;
+  const rawBody = await r.text();
+  let data: CoinOrderApiResponse = {};
+  if (rawBody) {
+    try {
+      data = JSON.parse(rawBody) as CoinOrderApiResponse;
+    } catch {
+      if (r.ok) throw new Error("Failed to create order");
+    }
+  }
   if (!r.ok) {
     throw new ApiRequestError(
       data.error_message || data.detail || "Failed to create order",
@@ -2469,7 +2479,9 @@ const CoinsPage = ({
       setSubscriptionPlans(plans);
       setTrialOfferConfirmed(true);
     } catch (err) {
-      if (request !== subscriptionRequestRef.current) return;
+      if (request !== subscriptionRequestRef.current || isStaleCatalogFetch(err)) {
+        return;
+      }
       console.error("[CoinStore] Subscription packs refresh failed:", err);
       setSubscriptionPlans((prev) => withholdUnconfirmedTrial(prev));
       setTrialOfferConfirmed(true);
@@ -2529,7 +2541,7 @@ const CoinsPage = ({
             setTrialOfferConfirmed(true);
           })
           .catch((err) => {
-            if (cancelled) return;
+            if (cancelled || isStaleCatalogFetch(err)) return;
             console.error(
               "[CoinStore] Plans fetch failed for non-member:",
               err,
@@ -2568,8 +2580,8 @@ const CoinsPage = ({
         setSubscriptionPlans(plansFromMembership(state));
         setTrialOfferConfirmed(true);
       })
-      .catch(() => {
-        if (cancelled) return;
+      .catch((err) => {
+        if (cancelled || isStaleCatalogFetch(err)) return;
         // Membership check failed → treat as member (original fail-closed).
         // Also drop any seeded plan cards so recharge cannot hit mandate with
         // a stale weekly plan id.
@@ -3542,7 +3554,12 @@ const CoinsPage = ({
           }),
         },
       );
-      const data = await r.json();
+      let data: any = {};
+      try {
+        data = await r.json();
+      } catch {
+        data = {};
+      }
       console.log("[CoinStore] Mandate initiate response:", data);
 
       if (!r.ok || !data.success || !data.data) {
@@ -4258,7 +4275,10 @@ const Layout = () => {
         );
         if (request !== coinPackRequestRef.current) return;
         setCoinPacks(packs);
-      } catch {
+      } catch (err) {
+        if (isStaleCatalogFetch(err) || request !== coinPackRequestRef.current) {
+          return;
+        }
         if (
           request === coinPackRequestRef.current &&
           cached == null &&

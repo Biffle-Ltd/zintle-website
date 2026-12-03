@@ -1146,7 +1146,7 @@ const Header = ({
             href="https://play.google.com/store/apps/details?id=ai.zintle"
             target="_blank"
             rel="noopener noreferrer"
-            className="znw-gplay"
+            className="znw-gplay znw-gplay-menu"
             aria-label="Get it on Google Play"
           >
             <GooglePlayIcon />
@@ -1300,6 +1300,19 @@ const Header = ({
             )}
           </svg>
         </button>
+        <a
+          href="https://play.google.com/store/apps/details?id=ai.zintle"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="znw-gplay znw-gplay-bar"
+          aria-label="Get it on Google Play"
+        >
+          <GooglePlayIcon />
+          <span className="gp-txt">
+            <small>GET IT ON</small>
+            <strong>Google Play</strong>
+          </span>
+        </a>
         </div>
       </div>
     </nav>

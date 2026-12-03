@@ -5,6 +5,7 @@ import {
   catalogPriceDisplay,
   compareCatalogPayPrice,
   formatCatalogNumber,
+  formatDiscountBadge,
   isPurchasableCatalogPack,
   mapCatalogCoinPack,
   orderedOfferPacks,
@@ -157,6 +158,9 @@ describe("mapCatalogCoinPack", () => {
       percent: 10.91,
     });
     assert.equal(formatCatalogNumber(pack.discountPercentage), "10.91");
+    assert.equal(formatDiscountBadge(10.23), "-10%");
+    assert.equal(formatDiscountBadge(10.91), "-10%");
+    assert.equal(formatDiscountBadge(0.4), null);
     assert.equal(formatCatalogNumber(4999), "4,999");
   });
 

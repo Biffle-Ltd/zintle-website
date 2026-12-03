@@ -147,6 +147,17 @@ export function compareCatalogPayPrice(
   return pay(a) - pay(b) || a.id - b.id;
 }
 
+/**
+ * Badge text for a sale. The fraction is dropped, not rounded: 10.23 and
+ * 10.91 both become -10%. A fraction below 1 has no badge.
+ */
+export function formatDiscountBadge(percent: number): string | null {
+  if (!Number.isFinite(percent)) return null;
+  const whole = Math.trunc(Math.abs(percent));
+  if (whole <= 0) return null;
+  return `-${whole}%`;
+}
+
 /** Shortest server number, with Indian grouping on the whole part. */
 export function formatCatalogNumber(amount: number): string {
   if (!Number.isFinite(amount)) return "0";

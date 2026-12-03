@@ -188,13 +188,18 @@ export const About = ({
         </section>
 
         <section className="znw-sec" id="access">
-          <h2>
-            <span className="em">🪙</span> How access works
-          </h2>
+          <h2>How access works</h2>
           <div className="znw-dgrid">
             <div className="znw-dcard">
               <div className="dt">
-                <div className="di">🪙</div>
+                <div className="di">
+                  <img
+                    src="/coin-store/zintle-balance-coin.png"
+                    alt=""
+                    width={28}
+                    height={28}
+                  />
+                </div>
                 <h4>Coins</h4>
               </div>
               <div className="row">

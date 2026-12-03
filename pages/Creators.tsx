@@ -57,7 +57,14 @@ export const Creators = () => (
             </div>
             <div className="znw-dcard">
               <div className="dt">
-                <div className="di">🪙</div>
+                <div className="di">
+                  <img
+                    src="/coin-store/zintle-balance-coin.png"
+                    alt=""
+                    width={28}
+                    height={28}
+                  />
+                </div>
                 <h4>Platform payouts are thin</h4>
               </div>
               <div className="row">

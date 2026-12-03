@@ -1015,8 +1015,25 @@ const Header = ({
   }, []);
 
   useEffect(() => {
-    document.body.classList.toggle("znw-nav-lock", navOpen);
-    return () => document.body.classList.remove("znw-nav-lock");
+    if (!navOpen) return;
+    const mq = window.matchMedia("(max-width: 1120px)");
+    if (!mq.matches) return;
+    const menu = document.getElementById("navLinks");
+    const blockScroll = (event: Event) => {
+      if (menu && event.target instanceof Node && menu.contains(event.target)) return;
+      event.preventDefault();
+    };
+    document.addEventListener("touchmove", blockScroll, { passive: false });
+    document.addEventListener("wheel", blockScroll, { passive: false });
+    const onViewport = () => {
+      if (!mq.matches) setNavOpen(false);
+    };
+    mq.addEventListener("change", onViewport);
+    return () => {
+      document.removeEventListener("touchmove", blockScroll);
+      document.removeEventListener("wheel", blockScroll);
+      mq.removeEventListener("change", onViewport);
+    };
   }, [navOpen]);
 
   useEffect(() => {
@@ -1125,36 +1142,81 @@ const Header = ({
             Safety
           </button>
 
+          <a
+            href="https://play.google.com/store/apps/details?id=ai.zintle"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="znw-gplay"
+            aria-label="Get it on Google Play"
+          >
+            <GooglePlayIcon />
+            <span className="gp-txt">
+              <small>GET IT ON</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
+        </div>
+
+        <div className="znw-head-actions">
           {!isLoggedIn ? (
-            <button
-              className="znw-login-btn"
-              onClick={() => {
-                closeNav();
-                setShowLogin(true);
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            <>
+              <button
+                className="znw-login-btn"
+                onClick={() => {
+                  closeNav();
+                  setShowLogin(true);
+                }}
               >
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                <polyline points="10 17 15 12 10 7" />
-                <line x1="15" y1="12" x2="3" y2="12" />
-              </svg>
-              Log in
-            </button>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <polyline points="10 17 15 12 10 7" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+                Log in
+              </button>
+              <button
+                className="znw-user-pill znw-login-mob"
+                aria-label="Log in"
+                onClick={() => {
+                  closeNav();
+                  setMenuOpen(false);
+                  setShowLogin(true);
+                }}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </button>
+            </>
           ) : (
             <div className="znw-user-wrap" ref={menuRef}>
               <button
                 className="znw-user-pill"
-                onClick={() => setMenuOpen((o) => !o)}
+                onClick={() => {
+                  setNavOpen(false);
+                  setMenuOpen((o) => !o);
+                }}
                 aria-label="Account menu"
                 aria-expanded={menuOpen}
               >
@@ -1205,28 +1267,15 @@ const Header = ({
               </div>
             </div>
           )}
-
-          <a
-            href="https://play.google.com/store/apps/details?id=ai.zintle"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="znw-gplay"
-            aria-label="Get it on Google Play"
-          >
-            <GooglePlayIcon />
-            <span className="gp-txt">
-              <small>GET IT ON</small>
-              <strong>Google Play</strong>
-            </span>
-          </a>
-        </div>
-
         <button
           className="znw-menu-btn"
           aria-label={navOpen ? "Close menu" : "Menu"}
           aria-expanded={navOpen}
           aria-controls="navLinks"
-          onClick={() => setNavOpen((open) => !open)}
+          onClick={() => {
+            setMenuOpen(false);
+            setNavOpen((open) => !open);
+          }}
         >
           <svg
             width="26"
@@ -1251,6 +1300,7 @@ const Header = ({
             )}
           </svg>
         </button>
+        </div>
       </div>
     </nav>
   );
@@ -1421,20 +1471,20 @@ const TrustStrip = ({ stats }: { stats: ZintlePublicStats | null }) => {
           <span className="lbl">Skill-trained personas, not generic chatbots</span>
         </div>
         <div className="znw-stat">
-          <span className="big">Remembers</span>
-          <span className="lbl">Picks up where you left off</span>
-        </div>
-        <div className="znw-stat">
-          <span className="big">Your language</span>
-          <span className="lbl">Hindi, English and Hinglish, with more coming</span>
-        </div>
-        <div className="znw-stat">
           <span className="big">24×7</span>
           <span className="lbl">Judgement-free, any hour</span>
         </div>
         <div className="znw-stat">
+          <span className="big">Remembers</span>
+          <span className="lbl">Picks up where you left off</span>
+        </div>
+        <div className="znw-stat">
           <span className="big">₹1</span>
           <span className="lbl">trial to start</span>
+        </div>
+        <div className="znw-stat">
+          <span className="big">Your language</span>
+          <span className="lbl">Hindi, English and Hinglish, with more coming</span>
         </div>
         {personas && (
           <div className="znw-stat">
@@ -2015,7 +2065,7 @@ const CoinSection = ({
   };
 
   return (
-    <section id="pricing" className="znw-pricing">
+    <section id="pricing" className={`znw-pricing${showIntro ? "" : " znw-pricing-page"}`}>
       <div className="znw-wrap">
         {showIntro && (
           <div className="znw-sec-head">
@@ -2152,7 +2202,7 @@ const PricingPage = ({
   organisationId: string;
 }) => (
   <>
-    <header className="znw-page-header">
+    <header className="znw-page-header tight">
       <div className="znw-wrap znw-narrow" style={{ textAlign: "center" }}>
         <div className="znw-eyebrow">Pricing</div>
         <h1 className="znw-h1">

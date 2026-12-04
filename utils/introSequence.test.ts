@@ -306,6 +306,27 @@ describe("in-app intro sequence", () => {
     assert.equal(isStaleCatalogFetch(new StaleCatalogFetch()), true);
   });
 
+  it("keeps the Zintle free trial when the payload also names the new offer", () => {
+    const raw = {
+      offer_kind: "coin_pack",
+      eligible: true,
+      plan_id: 8,
+      subscription_id: "intro_weekly",
+      trial_amount: 2,
+      price: 49,
+      is_freetrial_allowed: true,
+      intro_coin_pack: coinPackOffer.intro_coin_pack,
+    };
+    const zintle = parseFreeTrialOffer(raw, { legacyOnly: true });
+    assert.equal(zintle.offerKind, "legacy");
+    assert.equal(zintle.planId, 8);
+    assert.equal(zintle.trialAmount, 2);
+    assert.equal(zintle.introCoinPack, null);
+    const biffle = parseFreeTrialOffer(raw);
+    assert.equal(biffle.offerKind, "coin_pack");
+    assert.equal(biffle.planId, null);
+  });
+
   it("recognises the two checkout responses", () => {
     const bought = new ApiRequestError("bought", 400, "intro_coin_pack_already_purchased");
     const early = new ApiRequestError("early", 400, "intro_coin_pack_required");

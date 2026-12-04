@@ -188,11 +188,18 @@ function parseIntroSequenceOffer(
   });
 }
 
-export function parseFreeTrialOffer(raw: unknown): FreeTrialOffer {
+export function parseFreeTrialOffer(
+  raw: unknown,
+  options?: { legacyOnly?: boolean },
+): FreeTrialOffer {
   if (!raw || typeof raw !== "object") return HIDDEN_FREE_TRIAL_OFFER;
   const offer = raw as Record<string, unknown>;
   const kind = parseText(offer.offer_kind ?? offer.offerKind);
-  if (kind === "coin_pack" || kind === "subscription") {
+  // Zintle stays on the penny-drop trial. offer_kind must not replace it.
+  if (
+    !options?.legacyOnly &&
+    (kind === "coin_pack" || kind === "subscription")
+  ) {
     return parseIntroSequenceOffer(offer, kind);
   }
   const planId = parsePlanId(offer.plan_id ?? offer.planId);

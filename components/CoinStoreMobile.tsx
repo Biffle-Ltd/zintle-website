@@ -1,27 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  catalogPriceDisplay,
   comparePackPrice,
-  formatDiscountBadge,
   packCardFigures,
   splitCoinStoreOffers,
   TIMER_COIN_FALLBACK_PRODUCT_ID,
   TIMER_COIN_PRODUCT_ID,
 } from "../utils/coinStoreOffer";
-import {
-  comparePlanPrice,
-  highlightedPlanFirst,
-  isHighlightedSubscription,
-  storeWeeklyPlans,
-  uniqueWeeklyPlans,
-  weeklyPlanToStorePack,
-} from "../utils/coinStoreVisiblePacks";
-import {
-  freeTrialThenLabel,
-  freeTrialToStorePack,
-  type StoreIntroCard,
-  type VisibleFreeTrial,
-} from "../utils/freeTrialOffer";
+import { uniqueWeeklyPlans, weeklyPlanToStorePack } from "../utils/coinStoreVisiblePacks";
+import { freeTrialThenLabel, freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
 import {
   BIFFLE_INTRO_COIN_LEFT_SRC,
   BIFFLE_INTRO_COIN_RIGHT_SRC,
@@ -125,10 +111,6 @@ type CoinStoreMobileProps = {
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
   freeTrial?: VisibleFreeTrial | null;
-  introCard?: StoreIntroCard | null;
-  highlightedSubscriptionId?: string | null;
-  /** Every subscription-packs plan. The two weekly slots are the fallback. */
-  subscriptionPlans?: SubscriptionPlan[] | null;
   paymentInProgress?: boolean;
   /** Wallet balance, shown under the heading. */
   coinBalance?: number | null;
@@ -241,7 +223,6 @@ function PackRow({
   disabled,
   busyLabel = null,
   showOffer = true,
-  highlighted = false,
   onBuy,
 }: {
   pack: CoinStorePack;
@@ -249,7 +230,6 @@ function PackRow({
   disabled: boolean;
   busyLabel?: string | null;
   showOffer?: boolean;
-  highlighted?: boolean;
   onBuy: () => void;
 }) {
   const figures = showOffer
@@ -269,7 +249,7 @@ function PackRow({
         featured
           ? "h-[73px] rounded-[16px]"
           : "h-[69px] rounded-[10px]"
-      }${highlighted ? " ring-2 ring-white" : ""} ${
+      } ${
         starter
           ? "bg-[rgba(94,216,106,0.12)]"
           : tone === "highlight"
@@ -482,78 +462,6 @@ export function TrialBanner({
   );
 }
 
-export function SequencedIntroCard({
-  card,
-  disabled,
-  busyLabel = null,
-  onBuy,
-}: {
-  card: StoreIntroCard;
-  disabled: boolean;
-  busyLabel?: string | null;
-  onBuy: (pack: CoinStorePack) => void;
-}) {
-  const clock = useDayCountdown();
-  const countdown = `${clock.hours} H : ${clock.minutes} M`;
-  if (card.kind === "coin") {
-    const price = catalogPriceDisplay(card.pack);
-    const badge =
-      price.percent != null ? formatDiscountBadge(price.percent) : null;
-    return (
-      <PressableCard
-        onClick={() => onBuy({ ...card.pack, purchaseSurface: "coin" })}
-        disabled={disabled}
-        busyLabel={busyLabel}
-        className="relative flex min-h-[96px] w-full shrink-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-6 py-3 text-center font-figtree text-white"
-      >
-        <span className="flex max-w-full flex-nowrap items-center justify-center gap-1.5 text-[15px] font-semibold leading-none">
-          {badge ? (
-            <span className="whitespace-nowrap text-[#FFE08A]">{badge} off</span>
-          ) : null}
-          <span className="whitespace-nowrap">Exclusive Offer</span>
-        </span>
-        <span className="text-[16px] font-semibold leading-none">
-          <span className="font-extrabold">{formatCoins(card.pack.coins)}</span>
-          {" Coins for "}
-          <span className="font-extrabold">
-            {price.symbol}
-            {formatCoins(price.main)}
-          </span>
-          {price.struck != null ? (
-            <span className="ml-1 text-[12px] font-medium line-through decoration-2">
-              <span className="sr-only">was </span>
-              {price.symbol}
-              {formatCoins(price.struck)}
-            </span>
-          ) : null}
-        </span>
-        <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide">
-          {countdown}
-        </span>
-      </PressableCard>
-    );
-  }
-  const pack = weeklyPlanToStorePack(card.plan);
-  return (
-    <PressableCard
-      onClick={() => onBuy({ ...pack, purchaseSurface: "weekly" })}
-      disabled={disabled}
-      busyLabel={busyLabel}
-      className="relative flex min-h-[96px] w-full shrink-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-6 py-3 text-center font-figtree text-white"
-    >
-      <span className="text-[15px] font-semibold leading-none">Weekly plan</span>
-      <span className="text-[16px] font-semibold leading-none">
-        <span className="font-extrabold">{formatCoins(pack.coins)}</span>
-        {" Coins for "}
-        <span className="font-extrabold">{formatRupee(pack.price)}</span>
-      </span>
-      <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-2.5 py-1 text-[11px] font-semibold leading-none tracking-wide">
-        {countdown}
-      </span>
-    </PressableCard>
-  );
-}
-
 export function getCoinPackStoreIndex(
   packId: number,
   timerPack: CoinStorePack | null,
@@ -586,9 +494,6 @@ export const CoinStoreMobile = ({
   featuredWeeklyPlan,
   basicWeeklyPlan,
   freeTrial = null,
-  introCard = null,
-  highlightedSubscriptionId = null,
-  subscriptionPlans = null,
   paymentInProgress = false,
   coinBalance = null,
   onOpenCoinHistory,
@@ -605,27 +510,10 @@ export const CoinStoreMobile = ({
     document.head.appendChild(link);
   }, []);
 
-  const weeklyPlans = useMemo(() => {
-    const listed =
-      subscriptionPlans && subscriptionPlans.length > 0
-        ? storeWeeklyPlans({
-            isMember,
-            featuredWeeklyPlan,
-            basicWeeklyPlan,
-            subscriptionPlans,
-          })
-        : uniqueWeeklyPlans(isMember, featuredWeeklyPlan, basicWeeklyPlan);
-    return highlightedPlanFirst(
-      [...listed].sort(comparePlanPrice),
-      highlightedSubscriptionId,
-    );
-  }, [
-    isMember,
-    featuredWeeklyPlan,
-    basicWeeklyPlan,
-    subscriptionPlans,
-    highlightedSubscriptionId,
-  ]);
+  const weeklyPlans = useMemo(
+    () => uniqueWeeklyPlans(isMember, featuredWeeklyPlan, basicWeeklyPlan),
+    [isMember, featuredWeeklyPlan, basicWeeklyPlan],
+  );
 
   const offers = useMemo(() => {
     const hiddenIds = new Set(weeklyPlans.map((plan) => plan.id));
@@ -660,8 +548,7 @@ export const CoinStoreMobile = ({
     offers.mostPurchased != null ||
     offers.oneTime.length > 0 ||
     weeklyPlans.length > 0 ||
-    freeTrial != null ||
-    introCard != null;
+    freeTrial != null;
 
   return (
     <div
@@ -713,25 +600,14 @@ export const CoinStoreMobile = ({
           </div>
         )}
 
-        {introCard ? (
-          <SequencedIntroCard
-            card={introCard}
-            disabled={rowDisabled(
-              introCard.kind === "coin" ? introCard.pack.id : introCard.plan.id,
-            )}
-            busyLabel={busyLabelFor(
-              introCard.kind === "coin" ? introCard.pack.id : introCard.plan.id,
-            )}
-            onBuy={(pack) => buy(pack, 0)}
-          />
-        ) : freeTrial ? (
+        {freeTrial && (
           <TrialBanner
             trial={freeTrial}
             disabled={rowDisabled(freeTrial.planId)}
             busyLabel={busyLabelFor(freeTrial.planId)}
             onBuy={() => buy(freeTrialToStorePack(freeTrial), 0)}
           />
-        ) : null}
+        )}
 
         {offers.starter && (
           <section className="flex flex-col gap-2">
@@ -793,20 +669,15 @@ export const CoinStoreMobile = ({
             <div className="flex flex-col gap-2">
               {weeklyPlans.map((plan) => {
                 const pack = weeklyPlanToStorePack(plan);
-                const highlighted = isHighlightedSubscription(
-                  plan,
-                  highlightedSubscriptionId,
-                );
                 return (
                   <PackRow
                     key={plan.id}
                     pack={pack}
                     tone="plain"
                     showOffer={false}
-                    highlighted={highlighted}
                     disabled={rowDisabled(pack.id)}
                     busyLabel={busyLabelFor(pack.id)}
-                    onBuy={() => buy({ ...pack, purchaseSurface: "weekly" }, indexFor(pack))}
+                    onBuy={() => buy(pack, indexFor(pack))}
                   />
                 );
               })}

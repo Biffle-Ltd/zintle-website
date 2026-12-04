@@ -1,11 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { ZINTLE_BALANCE_COIN_SRC, ZINTLE_CHEVRONS_RIGHT_SRC } from "../utils/coinStoreAssets";
-import {
-  SequencedIntroCard,
-  TrialBanner,
-  type CoinStorePack,
-  type SubscriptionPlan,
-} from "./CoinStoreMobile";
+import { TrialBanner, type CoinStorePack, type SubscriptionPlan } from "./CoinStoreMobile";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
 import type { CoinPurchaseSurface } from "../utils/pixelEvents";
 import {
@@ -13,11 +8,7 @@ import {
   packCardFigures,
   splitCoinStoreOffers,
 } from "../utils/coinStoreOffer";
-import {
-  freeTrialToStorePack,
-  type StoreIntroCard,
-  type VisibleFreeTrial,
-} from "../utils/freeTrialOffer";
+import { freeTrialToStorePack, type VisibleFreeTrial } from "../utils/freeTrialOffer";
 import { PressableCard } from "./PressableCard";
 
 export type QuickRechargePack = {
@@ -156,7 +147,6 @@ type QuickRechargePopupProps = {
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
   freeTrial?: VisibleFreeTrial | null;
-  introCard?: StoreIntroCard | null;
   timerPack: CoinStorePack | null;
   callContext?: QuickRechargeCallContext | null;
   surface?: CoinPurchaseSurface | null;
@@ -195,7 +185,6 @@ export const QuickRechargePopup = ({
   paymentInProgress = false,
   pendingPurchase = null,
   freeTrial = null,
-  introCard = null,
 }: QuickRechargePopupProps) => {
   useEffect(() => {
     const id = "znw-instrument-sans";
@@ -312,7 +301,7 @@ export const QuickRechargePopup = ({
       >
         {!page && balanceRow}
 
-        {sheet.empty && !freeTrial && !introCard ? (
+        {sheet.empty && !freeTrial ? (
           <div className="rounded-[16px] bg-[rgba(10,37,72,0.3)] px-6 py-10 text-center">
             <p className="text-sm text-white/70">
               There are no coin packs available right now. Please try again
@@ -321,22 +310,7 @@ export const QuickRechargePopup = ({
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {introCard ? (
-              <SequencedIntroCard
-                card={introCard}
-                disabled={rowDisabled(
-                  introCard.kind === "coin"
-                    ? introCard.pack.id
-                    : introCard.plan.id,
-                )}
-                busyLabel={busyLabelFor(
-                  introCard.kind === "coin"
-                    ? introCard.pack.id
-                    : introCard.plan.id,
-                )}
-                onBuy={(pack) => buy(pack, 0)}
-              />
-            ) : freeTrial ? (
+            {freeTrial && (
               <TrialBanner
                 trial={freeTrial}
                 disabled={rowDisabled(freeTrial.planId)}
@@ -345,7 +319,7 @@ export const QuickRechargePopup = ({
                   buy(freeTrialToStorePack(freeTrial), sheet.indexOf(freeTrial.planId))
                 }
               />
-            ) : null}
+            )}
             {sheet.starter && (
               <section className="flex flex-col gap-2">
                 <h3 className="text-[16px] font-medium leading-5 text-white">

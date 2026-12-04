@@ -94,6 +94,7 @@ function partitionCoinStoreSubscriptionPlans(
 
 export function plansFromPayload(
   json: SubscriptionPacksApiResponse,
+  options?: { legacyTrial?: boolean },
 ): CoinStoreSubscriptionPlans {
   const rawPlans: unknown[] = json?.data?.plans ?? [];
   const plans = subscriptionPlansForStore(
@@ -108,7 +109,9 @@ export function plansFromPayload(
     show_in_coinstore: data?.show_in_coinstore,
     show_in_quick_coinstore: data?.show_in_quick_coinstore,
   });
-  const freeTrialOffer = parseFreeTrialOffer(data?.free_trial_offer);
+  const freeTrialOffer = parseFreeTrialOffer(data?.free_trial_offer, {
+    legacyOnly: options?.legacyTrial === true,
+  });
   return {
     featuredWeeklyPlan,
     basicWeeklyPlan,
@@ -130,7 +133,8 @@ export function plansFromPayload(
 /** Every plan in `data.plans`, plus the highlight id. Never adds a missing plan. */
 export function parseSubscriptionPacksResponse(
   json: unknown,
+  options?: { legacyTrial?: boolean },
 ): CoinStoreSubscriptionPlans {
-  if (!json || typeof json !== "object") return plansFromPayload({});
-  return plansFromPayload(json as SubscriptionPacksApiResponse);
+  if (!json || typeof json !== "object") return plansFromPayload({}, options);
+  return plansFromPayload(json as SubscriptionPacksApiResponse, options);
 }

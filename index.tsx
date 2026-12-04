@@ -3666,7 +3666,6 @@ const CoinsPage = ({
           featuredWeeklyPlan={featuredWeeklyPlan}
           basicWeeklyPlan={basicWeeklyPlan}
           freeTrial={freeTrial}
-          introCard={introCard}
           timerPack={timerPack}
           callContext={quickRechargeCallContext}
           surface={quickRechargeSurface}
@@ -3724,8 +3723,6 @@ const CoinsPage = ({
     featuredWeeklyPlan,
     basicWeeklyPlan,
     freeTrial,
-    introCard,
-    highlightedSubscriptionId: plansForSurface.highlightedSubscriptionId,
     paymentInProgress: isPaymentInProgress,
   };
 
@@ -3737,6 +3734,8 @@ const CoinsPage = ({
         <Suspense fallback={<CoinStoreSkeleton isBiffle />}>
           <CoinStoreMobileBiffle
             {...coinStoreMobileProps}
+            introCard={introCard}
+            highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
             subscriptionPlans={plansForSurface.plans}
             coinBalance={coinBalance}
             onOpenCoinHistory={openCoinHistory}
@@ -3749,7 +3748,6 @@ const CoinsPage = ({
       ) : (
           <CoinStoreMobile
             {...coinStoreMobileProps}
-            subscriptionPlans={plansForSurface.plans}
             coinBalance={coinBalance}
           onOpenCoinHistory={openCoinHistory}
           pendingPurchase={pendingPurchase}

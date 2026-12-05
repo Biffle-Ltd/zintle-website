@@ -3,6 +3,7 @@ import React, {
   Suspense,
   useState,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useCallback,
@@ -2085,6 +2086,13 @@ const CoinSection = ({
     .map((pkg) => pkg.price)
     .filter((price): price is number => typeof price === "number" && Number.isFinite(price))
     .reduce<number | null>((min, price) => (min == null || price < min ? price : min), null);
+  const homepagePacks = [...coinPacks]
+    .slice(0, 6)
+    .sort((a, b) => {
+      const byCoins = packCardFigures(a).coins - packCardFigures(b).coins;
+      if (byCoins !== 0) return byCoins;
+      return (a.price ?? 0) - (b.price ?? 0);
+    });
 
   const handleRechargeClick = async (pkg: CoinStorePack) => {
     // If user is logged out, open login popup instead of creating order
@@ -2217,9 +2225,9 @@ const CoinSection = ({
               Or pick a coin pack directly:
             </p>
             <div className="znw-coin-packs">
-              {coinPacks.slice(0, 6).map((pkg, i) => (
+              {homepagePacks.map((pkg) => (
                 <button
-                  key={i}
+                  key={pkg.id}
                   className="znw-cpk"
                   onClick={() => handleRechargeClick(pkg)}
                 >
@@ -3988,12 +3996,51 @@ const GetAppSection = ({
 );
 
 const Footer = () => {
+  const location = useLocation();
+  const pendingTop = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!pendingTop.current) return;
+    pendingTop.current = false;
+    window.scrollTo(0, 0);
+  }, [location.pathname, location.search, location.hash]);
+
+  const onFooterNavigate = (event: React.MouseEvent, to: string) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = (to.split("?")[0].split("#")[0] || "/").replace(/\/+$/, "") || "/";
+    const here = location.pathname.replace(/\/+$/, "") || "/";
+    if (here === target && location.hash === "") {
+      window.scrollTo(0, 0);
+      return;
+    }
+    pendingTop.current = true;
+  };
+
+  const footerLink = (to: string, label: React.ReactNode) => (
+    <Link to={to} onClick={(event) => onFooterNavigate(event, to)}>
+      {label}
+    </Link>
+  );
+
   return (
     <footer className="znw-footer">
       <div className="znw-wrap">
         <div className="znw-foot">
           <div>
-            <Link to="/" style={{ display: "inline-block", marginBottom: 10 }}>
+            <Link
+              to="/"
+              onClick={(event) => onFooterNavigate(event, "/")}
+              style={{ display: "inline-block", marginBottom: 10 }}
+            >
               <ZintleLogoSvg height={28} />
             </Link>
             <p>
@@ -4069,22 +4116,22 @@ const Footer = () => {
           <div className="znw-foot-cols">
             <div className="znw-foot-col">
               <h5>Company</h5>
-              <Link to="/about">About Us</Link>
-              <Link to="/creators">For Creators</Link>
-              <Link to="/contact">Contact Support</Link>
+              {footerLink("/about", "About Us")}
+              {footerLink("/creators", "For Creators")}
+              {footerLink("/contact", "Contact Support")}
             </div>
             <div className="znw-foot-col">
               <h5>Community</h5>
-              <Link to="/safety">Safety Center</Link>
-              <Link to="/guidelines">Guidelines</Link>
-              <Link to="/pricing">Plans &amp; Pricing</Link>
+              {footerLink("/safety", "Safety Center")}
+              {footerLink("/guidelines", "Guidelines")}
+              {footerLink("/pricing", "Plans & Pricing")}
             </div>
             <div className="znw-foot-col">
               <h5>Legal</h5>
-              <Link to="/terms">Terms of Use</Link>
-              <Link to="/privacy">Privacy Policy</Link>
-              <Link to="/refund">Refund Policy</Link>
-              <Link to="/child-safety-standards">Child Safety</Link>
+              {footerLink("/terms", "Terms of Use")}
+              {footerLink("/privacy", "Privacy Policy")}
+              {footerLink("/refund", "Refund Policy")}
+              {footerLink("/child-safety-standards", "Child Safety")}
             </div>
           </div>
         </div>

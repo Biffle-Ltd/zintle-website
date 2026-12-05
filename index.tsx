@@ -197,7 +197,9 @@ import {
 } from "./utils/freeTrialOffer";
 import { bustCoinStoreCatalogCache } from "./utils/bustCoinStoreCatalog";
 import {
+  refreshCoinStoreBalance,
   refreshCoinStoreCatalog,
+  setCoinBalanceRefresh,
   setCoinStoreRefresh,
   setSubscriptionPlansRefresh,
 } from "./utils/coinStoreRefresh";
@@ -629,6 +631,7 @@ const validateCoinPackPayment = async (
     if (paymentStatus === "SUCCESS") {
       bustCoinStoreCatalogCache(organisationId, rawToken);
       refreshCoinStoreCatalog();
+      refreshCoinStoreBalance();
     }
 
     if (paymentStatus && !coinCheckoutPollOptionsRef?.suppressPaymentStatusPopup) {
@@ -2376,19 +2379,40 @@ const CoinsPage = ({
     return Number.isFinite(n) ? n : null;
   });
 
+  const coinBalanceRequestRef = useRef(0);
+  const loadCoinBalance = useCallback(
+    async (auth: string, skipBoot: boolean) => {
+      const request = ++coinBalanceRequestRef.current;
+      if (skipBoot && typeof window !== "undefined") {
+        discardBootPrefetch(window.__ZNW_WALLET);
+      }
+      const balance = await fetchWalletBalance({
+        organisationId,
+        authToken: auth,
+      });
+      if (request !== coinBalanceRequestRef.current || balance == null) return;
+      setCoinBalance(balance);
+    },
+    [organisationId],
+  );
+
+  const reloadCoinBalance = useCallback(async () => {
+    const auth = resolvePageAuthToken(location.search, organisationId);
+    if (!auth) return;
+    await loadCoinBalance(auth, true);
+  }, [loadCoinBalance, location.search, organisationId]);
+
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    void fetchWalletBalance({
-      organisationId,
-      authToken: token,
-    }).then((balance) => {
-      if (!cancelled && balance != null) setCoinBalance(balance);
+    void loadCoinBalance(token, false);
+  }, [token, organisationId, loadCoinBalance]);
+
+  useEffect(() => {
+    setCoinBalanceRefresh(() => {
+      void reloadCoinBalance();
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, organisationId]);
+    return () => setCoinBalanceRefresh(null);
+  }, [reloadCoinBalance]);
 
   const [membershipSeed] = useState(() =>
     seedCoinStoreMembership(token, organisationId, location.search),
@@ -2780,6 +2804,7 @@ const CoinsPage = ({
               });
             }
             showPaymentStatusCallback?.("SUCCESS");
+            refreshCoinStoreBalance();
             await refreshMembershipFromApiRef.current();
             return;
           }

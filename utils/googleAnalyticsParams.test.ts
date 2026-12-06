@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  eventDestinations,
   measurementIdForOrganisation,
   readAnalyticsUserId,
   stripUrlForAnalytics,
@@ -121,5 +122,24 @@ describe("measurementIdForOrganisation", () => {
       measurementIdForOrganisation("ZINTEL1234", { biffle: "G-BIFFLE", zintle: "  " }),
       "",
     );
+  });
+});
+
+describe("eventDestinations", () => {
+  const ids = {
+    biffle: "G-L0FC4C1CNH",
+    zintle: "G-E4FZG2DNR8",
+    ads: "AW-17856068683",
+  };
+
+  it("keeps the Ads tag separate from the organisation measurement id", () => {
+    const zintle = eventDestinations("ZINTEL1234", ids);
+    assert.equal(zintle.measurementId, "G-E4FZG2DNR8");
+    assert.equal(zintle.adsId, "AW-17856068683");
+
+    const biffle = eventDestinations("BIFFLE1234", ids);
+    assert.equal(biffle.measurementId, "G-L0FC4C1CNH");
+    assert.equal(biffle.adsId, "AW-17856068683");
+    assert.notEqual(biffle.measurementId, biffle.adsId);
   });
 });

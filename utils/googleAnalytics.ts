@@ -1,5 +1,5 @@
 import {
-  measurementIdForOrganisation,
+  eventDestinations,
   readAnalyticsUserId,
   stripUrlForAnalytics,
   toGoogleAnalyticsParams,
@@ -16,12 +16,18 @@ function readEnv(name: string): string {
   return env?.[name]?.trim() ?? "";
 }
 
-function measurementIdFor(organisationId: string): string {
-  return measurementIdForOrganisation(organisationId, {
+function destinationsFor(organisationId: string): {
+  measurementId: string;
+  adsId: string;
+} {
+  return eventDestinations(organisationId, {
     biffle: readEnv("VITE_FIREBASE_MEASUREMENT_ID"),
     zintle: readEnv("VITE_FIREBASE_ZINTLE_MEASUREMENT_ID"),
+    ads: readEnv("VITE_GOOGLE_ADS_ID"),
   });
 }
+
+let configuredAdsId = "";
 
 function pageLocation(): string | undefined {
   if (typeof window === "undefined") return undefined;
@@ -113,7 +119,7 @@ function enqueueGoogleAnalyticsEventNow(args: {
   params?: Record<string, unknown>;
 }): void {
   const eventName = args.eventName.trim();
-  const measurementId = measurementIdFor(args.organisationId);
+  const { measurementId, adsId } = destinationsFor(args.organisationId);
   if (!eventName || !measurementId) return;
 
   const userId = readAnalyticsUserId(args.params);
@@ -132,12 +138,19 @@ function enqueueGoogleAnalyticsEventNow(args: {
         window as Window & { gtag?: (...args: unknown[]) => void }
       ).gtag;
       // The shared Firebase web app is registered to the Biffle stream.
-      // Configure the organisation stream, then send only to that measurement id.
+      // Send to the organisation measurement id, then to the Ads tag.
       if (typeof gtag === "function") {
         const location = pageLocation();
         if (location) gtag("set", { page_location: location });
         gtag("config", measurementId, { send_page_view: false });
         gtag("event", eventName, { ...params, send_to: measurementId });
+        if (adsId) {
+          if (configuredAdsId !== adsId) {
+            gtag("config", adsId, { send_page_view: false });
+            configuredAdsId = adsId;
+          }
+          gtag("event", eventName, { ...params, send_to: adsId });
+        }
         return;
       }
       logEvent(analytics, eventName, { ...params, send_to: measurementId });

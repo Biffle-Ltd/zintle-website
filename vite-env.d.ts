@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MEASUREMENT_ID?: string;
   /** GA4 measurement id for Zintle-org pages. Absent means those hits are skipped. */
   readonly VITE_FIREBASE_ZINTLE_MEASUREMENT_ID?: string;
+  /** Google Ads tag. Events are also sent here. Absent means Ads is skipped. */
+  readonly VITE_GOOGLE_ADS_ID?: string;
 }
 
 interface ImportMeta {

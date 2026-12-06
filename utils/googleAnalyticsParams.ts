@@ -138,3 +138,14 @@ export function measurementIdForOrganisation(
     : measurementIds.zintle;
   return chosen.trim();
 }
+
+/** Analytics stream for the organisation, and the Ads tag, kept as separate destinations. */
+export function eventDestinations(
+  organisationId: string,
+  ids: { biffle: string; zintle: string; ads: string },
+): { measurementId: string; adsId: string } {
+  return {
+    measurementId: measurementIdForOrganisation(organisationId, ids),
+    adsId: ids.ads.trim(),
+  };
+}

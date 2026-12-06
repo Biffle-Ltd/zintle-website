@@ -7,6 +7,30 @@ const MAX_VALUE_LENGTH = 100;
 /** page_location / page_referrer allow 1,000 characters, not the 100-character custom-param cap. */
 const MAX_PAGE_URL_LENGTH = 1000;
 
+/**
+ * Google Ads reads these from the landing URL to choose the channel.
+ * Cross-network (Performance Max, Demand Gen, App) needs the click id.
+ * Everything else in the query, including the login token in `id`, is dropped.
+ */
+const ATTRIBUTION_QUERY_KEYS = new Set([
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "gclsrc",
+  "dclid",
+  "gad_source",
+  "gad_campaignid",
+  "utm_id",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_source_platform",
+  "utm_term",
+  "utm_content",
+  "utm_creative_format",
+  "utm_marketing_tactic",
+]);
+
 const DROPPED_KEYS = new Set([
   "phone_number",
   "email",
@@ -83,14 +107,23 @@ export function toGoogleAnalyticsParams(
   return params;
 }
 
-/** Drop the query and hash. Coin and campaign URLs carry the login token there. */
+/** Drop the login token and hash. Keep the ad click id and utm parameters. */
 export function stripUrlForAnalytics(href: string): string | undefined {
   try {
     const url = new URL(href);
-    const stripped = `${url.origin}${url.pathname}`;
-    return stripped.length <= MAX_PAGE_URL_LENGTH
-      ? stripped
-      : stripped.slice(0, MAX_PAGE_URL_LENGTH);
+    const kept = new URLSearchParams();
+    for (const [key, value] of url.searchParams) {
+      if (!value || !ATTRIBUTION_QUERY_KEYS.has(key.toLowerCase())) continue;
+      kept.append(key.toLowerCase(), value);
+    }
+    const pathOnly = `${url.origin}${url.pathname}`;
+    const query = kept.toString();
+    const withQuery = query ? `${pathOnly}?${query}` : pathOnly;
+    if (withQuery.length <= MAX_PAGE_URL_LENGTH) return withQuery;
+    // A cut query would send a partial click id. Fall back to the path.
+    return pathOnly.length <= MAX_PAGE_URL_LENGTH
+      ? pathOnly
+      : pathOnly.slice(0, MAX_PAGE_URL_LENGTH);
   } catch {
     return undefined;
   }

@@ -74,6 +74,30 @@ describe("stripUrlForAnalytics", () => {
     );
   });
 
+  it("keeps the Google click id and utm parameters, and still drops the login token", () => {
+    const stripped = stripUrlForAnalytics(
+      "https://www.zintle.ai/campaign/call?id=secret-jwt&GCLID=CLICK123&gbraid=GB1&gad_source=1&utm_source=google&utm_medium=cpc&organisation_id=ZINTEL1234#step",
+    );
+    const url = new URL(stripped ?? "");
+    assert.equal(url.origin + url.pathname, "https://www.zintle.ai/campaign/call");
+    assert.equal(url.searchParams.get("gclid"), "CLICK123");
+    assert.equal(url.searchParams.get("gbraid"), "GB1");
+    assert.equal(url.searchParams.get("gad_source"), "1");
+    assert.equal(url.searchParams.get("utm_source"), "google");
+    assert.equal(url.searchParams.get("utm_medium"), "cpc");
+    assert.equal(url.searchParams.get("id"), null);
+    assert.equal(url.searchParams.get("organisation_id"), null);
+    assert.equal(url.hash, "");
+  });
+
+  it("drops attribution parameters instead of cutting them when the address is too long", () => {
+    const path = "a".repeat(900);
+    const stripped = stripUrlForAnalytics(
+      `https://preview.example.com/${path}?gclid=${"C".repeat(80)}&id=secret-jwt`,
+    );
+    assert.equal(stripped, `https://preview.example.com/${path}`);
+  });
+
   it("caps a very long address at the GA page_location limit", () => {
     const stripped = stripUrlForAnalytics(
       `https://preview.example.com/${"a".repeat(1100)}?id=secret`,

@@ -74,7 +74,7 @@ export const CoinStoreMobileBiffle = ({
     () =>
       highlightedPlanFirst(
         storeWeeklyPlans({
-          isMember: false,
+          isMember,
           featuredWeeklyPlan,
           basicWeeklyPlan,
           subscriptionPlans,
@@ -84,6 +84,7 @@ export const CoinStoreMobileBiffle = ({
         highlightedSubscriptionId,
       ),
     [
+      isMember,
       featuredWeeklyPlan,
       basicWeeklyPlan,
       subscriptionPlans,

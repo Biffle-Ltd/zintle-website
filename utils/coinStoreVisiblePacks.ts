@@ -286,11 +286,7 @@ export function splitHighlightedWeeklyBanner<
   };
 }
 
-/**
- * Members do not get the weekly column. The highlighted plan can still be the
- * banner when the intro coin is gone. `plans` must already include that plan
- * (`storeWeeklyPlans` with `isMember: false`).
- */
+/** Members see no weekly banner and no weekly column. */
 export function weeklyBannerPresentation<
   T extends { subscription_id?: string | null },
 >(options: {
@@ -299,13 +295,12 @@ export function weeklyBannerPresentation<
   coinBannerVisible: boolean;
   isMember: boolean;
 }): { banner: T | null; rows: T[] } {
-  const split = splitHighlightedWeeklyBanner(
+  if (options.isMember) return { banner: null, rows: [] };
+  return splitHighlightedWeeklyBanner(
     options.plans,
     options.highlightedId,
     options.coinBannerVisible,
   );
-  if (!options.isMember) return split;
-  return { banner: split.banner, rows: [] };
 }
 
 /** Keep every plan. The highlighted id moves to the front when it is already in the list. */

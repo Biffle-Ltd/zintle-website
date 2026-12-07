@@ -189,7 +189,7 @@ describe("in-app intro sequence", () => {
       coinBannerVisible: false,
       isMember: true,
     });
-    assert.equal(member.banner?.subscription_id, "coin_pack_100");
+    assert.equal(member.banner, null);
     assert.deepEqual(member.rows, []);
     const memberStillOnCoin = weeklyBannerPresentation({
       plans: shown,

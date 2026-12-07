@@ -121,7 +121,7 @@ export const QuickRechargePopupBiffle = ({
   const sheet = useMemo(() => {
     const listedWeeklies = highlightedPlanFirst(
       storeWeeklyPlans({
-        isMember: false,
+        isMember,
         featuredWeeklyPlan,
         basicWeeklyPlan,
         subscriptionPlans,

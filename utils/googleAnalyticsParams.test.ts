@@ -4,6 +4,7 @@ import {
   eventDestinations,
   measurementIdForOrganisation,
   readAnalyticsUserId,
+  shouldSendEventToGoogleAnalytics,
   stripUrlForAnalytics,
   toGoogleAnalyticsParams,
 } from "./googleAnalyticsParams.ts";
@@ -122,6 +123,14 @@ describe("measurementIdForOrganisation", () => {
       measurementIdForOrganisation("ZINTEL1234", { biffle: "G-BIFFLE", zintle: "  " }),
       "",
     );
+  });
+});
+
+describe("shouldSendEventToGoogleAnalytics", () => {
+  it("skips CoinPaymentSuccess and keeps the other website events", () => {
+    assert.equal(shouldSendEventToGoogleAnalytics("CoinPaymentSuccess"), false);
+    assert.equal(shouldSendEventToGoogleAnalytics(" coin_payment_initiated "), true);
+    assert.equal(shouldSendEventToGoogleAnalytics("campaign_start_trial"), true);
   });
 });
 

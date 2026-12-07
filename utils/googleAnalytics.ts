@@ -1,6 +1,7 @@
 import {
   eventDestinations,
   readAnalyticsUserId,
+  shouldSendEventToGoogleAnalytics,
   stripUrlForAnalytics,
   toGoogleAnalyticsParams,
 } from "./googleAnalyticsParams";
@@ -119,8 +120,9 @@ function enqueueGoogleAnalyticsEventNow(args: {
   params?: Record<string, unknown>;
 }): void {
   const eventName = args.eventName.trim();
+  if (!eventName || !shouldSendEventToGoogleAnalytics(eventName)) return;
   const { measurementId, adsId } = destinationsFor(args.organisationId);
-  if (!eventName || !measurementId) return;
+  if (!measurementId) return;
 
   const userId = readAnalyticsUserId(args.params);
   const params = toGoogleAnalyticsParams(args.params);

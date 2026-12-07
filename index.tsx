@@ -58,6 +58,7 @@ import {
   type ParsedCoinPixelContext,
 } from "./utils/pixelEvents";
 import { headerSafeToken } from "./utils/headerSafeToken";
+import { notifyNativeCoinPurchaseSuccess } from "./utils/reactNativePurchaseBridge";
 import {
   DEFAULT_ORGANISATION_ID,
   getOrganisationIdFromSearch,
@@ -615,6 +616,16 @@ const validateCoinPackPayment = async (
           amount: ref.amount,
           coin_pack_id: ref.coinPackId,
           coin_quantity: ref.coinQuantity,
+        });
+        notifyNativeCoinPurchaseSuccess({
+          purchase_kind: "one_time",
+          coin_pack_id: ref.coinPackId,
+          amount: ref.amount,
+          currency: "INR",
+          coin_quantity: ref.coinQuantity,
+          order_id: ref.orderId,
+          transaction_id: ref.orderUuid,
+          organisation_id: ref.pixelContext.organisation_id,
         });
         lastTrackedCoinPurchaseRef = null;
       } else if (paymentStatus === "FAILED") {
@@ -2802,6 +2813,20 @@ const CoinsPage = ({
                 is_subscription: true,
                 ...(ref.isFreeTrial ? { is_free_trial: true } : {}),
               });
+              if (!ref.isFreeTrial) {
+                notifyNativeCoinPurchaseSuccess({
+                  purchase_kind: "subscription",
+                  coin_pack_id: ref.coinPackId,
+                  amount: ref.amount,
+                  currency: "INR",
+                  coin_quantity: ref.coinQuantity,
+                  order_id: mandateUuid || String(result.id),
+                  transaction_id: mandateUuid || String(result.id),
+                  organisation_id: ref.pixelContext.organisation_id,
+                  ...(mandateUuid ? { mandate_uuid: mandateUuid } : {}),
+                  is_subscription: true,
+                });
+              }
             }
             showPaymentStatusCallback?.("SUCCESS");
             refreshCoinStoreBalance();

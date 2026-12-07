@@ -139,6 +139,13 @@ export function measurementIdForOrganisation(
   return chosen.trim();
 }
 
+/** The app logs this name in Firebase. A website or server copy double-counts it. */
+const GOOGLE_ANALYTICS_SKIPPED_EVENTS = new Set(["CoinPaymentSuccess"]);
+
+export function shouldSendEventToGoogleAnalytics(eventName: string): boolean {
+  return !GOOGLE_ANALYTICS_SKIPPED_EVENTS.has(eventName.trim());
+}
+
 /** Analytics stream for the organisation, and the Ads tag, kept as separate destinations. */
 export function eventDestinations(
   organisationId: string,

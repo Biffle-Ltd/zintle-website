@@ -158,8 +158,14 @@ export function HighlightedCoinBanner({
               {badge} off
             </span>
           ) : null}
-          <span className="whitespace-nowrap">
-            {weekly ? "Limited Time Offer" : "Exclusive Offer"}
+          <span
+            className={
+              weekly
+                ? "whitespace-nowrap text-[13px] tracking-normal"
+                : "whitespace-nowrap"
+            }
+          >
+            {weekly ? "Limited Time Weekly Offer" : "Exclusive Offer"}
           </span>
         </span>
         <span className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">

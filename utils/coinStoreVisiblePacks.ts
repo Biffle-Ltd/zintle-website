@@ -262,6 +262,52 @@ export function isHighlightedSubscription(
   return (plan.subscription_id ?? "").trim() === wanted;
 }
 
+/**
+ * After the intro coin is gone, the highlighted weekly plan is the banner.
+ * It leaves the weekly column. A coin banner already on screen keeps every plan in the column.
+ * A highlighted id that is not in the list is not invented.
+ */
+export function splitHighlightedWeeklyBanner<
+  T extends { subscription_id?: string | null },
+>(
+  plans: readonly T[],
+  highlightedId: string | null | undefined,
+  coinBannerVisible: boolean,
+): { banner: T | null; rows: T[] } {
+  const rows = [...plans];
+  if (coinBannerVisible) return { banner: null, rows };
+  const index = rows.findIndex((plan) =>
+    isHighlightedSubscription(plan, highlightedId),
+  );
+  if (index < 0) return { banner: null, rows };
+  return {
+    banner: rows[index],
+    rows: rows.filter((_, planIndex) => planIndex !== index),
+  };
+}
+
+/**
+ * Members do not get the weekly column. The highlighted plan can still be the
+ * banner when the intro coin is gone. `plans` must already include that plan
+ * (`storeWeeklyPlans` with `isMember: false`).
+ */
+export function weeklyBannerPresentation<
+  T extends { subscription_id?: string | null },
+>(options: {
+  plans: readonly T[];
+  highlightedId: string | null | undefined;
+  coinBannerVisible: boolean;
+  isMember: boolean;
+}): { banner: T | null; rows: T[] } {
+  const split = splitHighlightedWeeklyBanner(
+    options.plans,
+    options.highlightedId,
+    options.coinBannerVisible,
+  );
+  if (!options.isMember) return split;
+  return { banner: split.banner, rows: [] };
+}
+
 /** Keep every plan. The highlighted id moves to the front when it is already in the list. */
 export function highlightedPlanFirst<T extends { subscription_id?: string | null }>(
   plans: T[],

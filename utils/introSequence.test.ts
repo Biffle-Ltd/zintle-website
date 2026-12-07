@@ -18,7 +18,9 @@ import {
 } from "./freeTrialOffer.ts";
 import {
   highlightedPlanFirst,
+  splitHighlightedWeeklyBanner,
   storeWeeklyPlans,
+  weeklyBannerPresentation,
 } from "./coinStoreVisiblePacks.ts";
 import { parseSubscriptionPacksResponse } from "./subscriptionPacksPayload.ts";
 
@@ -152,6 +154,51 @@ describe("in-app intro sequence", () => {
       shown.map((plan) => plan.subscription_id),
       ["coin_pack_29", "coin_pack_100"],
     );
+    const afterIntro = splitHighlightedWeeklyBanner(
+      shown,
+      parsed.highlightedSubscriptionId,
+      false,
+    );
+    assert.equal(afterIntro.banner?.subscription_id, "coin_pack_29");
+    assert.deepEqual(
+      afterIntro.rows.map((plan) => plan.subscription_id),
+      ["coin_pack_100"],
+    );
+    const stillOnCoin = splitHighlightedWeeklyBanner(
+      shown,
+      parsed.highlightedSubscriptionId,
+      true,
+    );
+    assert.equal(stillOnCoin.banner, null);
+    assert.equal(stillOnCoin.rows.length, 2);
+    const nextHighlight = splitHighlightedWeeklyBanner(
+      shown.filter((plan) => plan.subscription_id !== "coin_pack_29"),
+      "coin_pack_100",
+      false,
+    );
+    assert.equal(nextHighlight.banner?.subscription_id, "coin_pack_100");
+    assert.deepEqual(nextHighlight.rows, []);
+    const missing = splitHighlightedWeeklyBanner(shown, "coin_pack_49", false);
+    assert.equal(missing.banner, null);
+    assert.equal(missing.rows.length, 2);
+    const padded = splitHighlightedWeeklyBanner(shown, "  coin_pack_29  ", false);
+    assert.equal(padded.banner?.subscription_id, "coin_pack_29");
+    const member = weeklyBannerPresentation({
+      plans: shown,
+      highlightedId: "coin_pack_100",
+      coinBannerVisible: false,
+      isMember: true,
+    });
+    assert.equal(member.banner?.subscription_id, "coin_pack_100");
+    assert.deepEqual(member.rows, []);
+    const memberStillOnCoin = weeklyBannerPresentation({
+      plans: shown,
+      highlightedId: "coin_pack_29",
+      coinBannerVisible: true,
+      isMember: true,
+    });
+    assert.equal(memberStillOnCoin.banner, null);
+    assert.deepEqual(memberStillOnCoin.rows, []);
   });
 
   it("does not invent the weekly plan when the id is not in the list", () => {

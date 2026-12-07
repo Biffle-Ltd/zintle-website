@@ -16,6 +16,7 @@ import {
   isHighlightedSubscription,
   storeCardKey,
   storeWeeklyPlans,
+  weeklyBannerPresentation,
   weeklyPlanToStorePack,
   type StoreCardSurface,
   type StorePendingPurchase,
@@ -118,9 +119,9 @@ export const QuickRechargePopupBiffle = ({
   const balance = coinBalance ?? callContext?.walletBalance ?? null;
 
   const sheet = useMemo(() => {
-    const weeklies = highlightedPlanFirst(
+    const listedWeeklies = highlightedPlanFirst(
       storeWeeklyPlans({
-        isMember,
+        isMember: false,
         featuredWeeklyPlan,
         basicWeeklyPlan,
         subscriptionPlans,
@@ -138,6 +139,7 @@ export const QuickRechargePopupBiffle = ({
       catalog.push(pack);
     }
     const bannerPack = catalog.find((pack) => pack.isBannerPack) ?? null;
+    const bannerProductId = bannerPack?.product_id;
     const rows = bannerPack
       ? catalog.filter((pack) => !pack.isBannerPack)
       : catalog;
@@ -145,9 +147,19 @@ export const QuickRechargePopupBiffle = ({
     const top = rows.filter((pack) => !pack.is_micropack).sort(byPrice);
     const preview =
       offerLimit == null ? exclusive : exclusive.slice(0, offerLimit);
+    const weeklySplit = weeklyBannerPresentation({
+      plans: listedWeeklies,
+      highlightedId: highlightedSubscriptionId,
+      coinBannerVisible:
+        bannerPack != null || biffleIntroVisible(introCard, bannerProductId),
+      isMember,
+    });
     return {
       bannerPack,
-      weeklies,
+      weeklyBanner: weeklySplit.banner
+        ? weeklyPlanToStorePack(weeklySplit.banner)
+        : null,
+      weeklies: weeklySplit.rows,
       preview,
       top: offerLimit == null ? top : [],
     };
@@ -179,6 +191,9 @@ export const QuickRechargePopupBiffle = ({
     }> = [];
     if (sheet.bannerPack) {
       cards.push({ surface: "coin", pack: sheet.bannerPack });
+    }
+    if (sheet.weeklyBanner) {
+      cards.push({ surface: "weekly", pack: sheet.weeklyBanner });
     }
     if (
       introCard?.kind === "coin" &&
@@ -225,9 +240,11 @@ export const QuickRechargePopupBiffle = ({
   };
 
   const bannerPack = sheet.bannerPack;
+  const weeklyBanner = sheet.weeklyBanner;
   const bannerProductId = bannerPack?.product_id;
   const empty =
     bannerPack == null &&
+    weeklyBanner == null &&
     !biffleIntroVisible(introCard, bannerProductId) &&
     sheet.weeklies.length === 0 &&
     sheet.preview.length === 0 &&
@@ -271,6 +288,16 @@ export const QuickRechargePopupBiffle = ({
                 disabled={rowDisabled(storeCardKey("coin", bannerPack))}
                 busyLabel={busyLabelFor(storeCardKey("coin", bannerPack))}
                 onBuy={() => buy(bannerPack, "coin")}
+              />
+            )}
+
+            {weeklyBanner && (
+              <HighlightedCoinBanner
+                mode="weekly"
+                pack={weeklyBanner}
+                disabled={rowDisabled(storeCardKey("weekly", weeklyBanner))}
+                busyLabel={busyLabelFor(storeCardKey("weekly", weeklyBanner))}
+                onBuy={() => buy(weeklyBanner, "weekly")}
               />
             )}
 

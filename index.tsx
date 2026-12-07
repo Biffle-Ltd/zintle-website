@@ -447,7 +447,7 @@ function plansFromMembership(
   return plans;
 }
 
-/** Fetches is_member from get-user-details, then subscription plans when non-member. */
+/** Fetches is_member, then subscription plans. Zintle members skip the plans call. */
 async function syncCoinStoreMembershipState(
   token: string,
   organisationId: string,
@@ -458,10 +458,12 @@ async function syncCoinStoreMembershipState(
     organisationId,
     signal,
   );
-  if (isMember) {
-    if (typeof window !== "undefined") {
-      discardBootPrefetch(window.__ZNW_SUBSCRIPTION_PACKS);
-    }
+  if (isMember && typeof window !== "undefined") {
+    discardBootPrefetch(window.__ZNW_SUBSCRIPTION_PACKS);
+  }
+  // Zintle members stay on the free-trial store and do not load weeklies.
+  // Biffle still loads plans so a highlighted weekly can take the banner.
+  if (isMember && !isBiffleOrganisationId(organisationId)) {
     return {
       isMember: true,
       ...EMPTY_COIN_STORE_PLANS,
@@ -469,7 +471,7 @@ async function syncCoinStoreMembershipState(
   }
   try {
     const plans = await fetchSubscriptionPlans(token, organisationId, signal);
-    return { isMember: false, ...plans };
+    return { isMember, ...plans };
   } catch (err) {
     if (isStaleCatalogFetch(err)) throw err;
     // Same as before: plans fetch failed → coin packs only, never a stale mandate CTA.
@@ -2564,9 +2566,9 @@ const CoinsPage = ({
       const memberStatus = isMemberParam;
       console.log("[CoinStore] Using URL param is_member:", memberStatus);
       setIsMember(memberStatus);
-      if (memberStatus) setSubscriptionPlans(EMPTY_COIN_STORE_PLANS);
+      if (memberStatus && !isBiffle) setSubscriptionPlans(EMPTY_COIN_STORE_PLANS);
 
-      if (!memberStatus) {
+      if (!memberStatus || isBiffle) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
 
@@ -2585,10 +2587,12 @@ const CoinsPage = ({
           })
           .catch((err) => {
             if (cancelled || isStaleCatalogFetch(err)) return;
-            console.error(
-              "[CoinStore] Plans fetch failed for non-member:",
-              err,
-            );
+            console.error("[CoinStore] Plans fetch failed:", err);
+            if (memberStatus) {
+              setSubscriptionPlans(EMPTY_COIN_STORE_PLANS);
+              setTrialOfferConfirmed(true);
+              return;
+            }
             // A stale cached offer must not stay tappable after a failed revalidation.
             setSubscriptionPlans((prev) => withholdUnconfirmedTrial(prev));
             setTrialOfferConfirmed(true);
@@ -3500,8 +3504,11 @@ const CoinsPage = ({
     // A catalog coin can share a numeric id with the intro plan. product_id
     // is only set on coin-pack rows, so that tap stays a coin purchase.
     const catalogCoin = isCatalogCoinPack(target);
+    const weeklyPurchase = target.purchaseSurface === "weekly";
     const isSubscriptionPlan =
-      !isMember && !catalogCoin && subscriptionPlanIds.includes(target.id);
+      !catalogCoin &&
+      subscriptionPlanIds.includes(target.id) &&
+      (weeklyPurchase || !isMember);
     console.log(
       "[CoinStore] isSubscriptionPlan:",
       isSubscriptionPlan,

@@ -17,6 +17,7 @@ import {
   isHighlightedSubscription,
   storeCardKey,
   storeWeeklyPlans,
+  weeklyBannerPresentation,
   weeklyPlanToStorePack,
   type StoreCardSurface,
   type StorePendingPurchase,
@@ -69,11 +70,11 @@ export const CoinStoreMobileBiffle = ({
   onBack,
   pendingPurchase = null,
 }: CoinStoreMobileBiffleProps) => {
-  const weeklyPlans = useMemo(
+  const listedWeeklies = useMemo(
     () =>
       highlightedPlanFirst(
         storeWeeklyPlans({
-          isMember,
+          isMember: false,
           featuredWeeklyPlan,
           basicWeeklyPlan,
           subscriptionPlans,
@@ -83,7 +84,6 @@ export const CoinStoreMobileBiffle = ({
         highlightedSubscriptionId,
       ),
     [
-      isMember,
       featuredWeeklyPlan,
       basicWeeklyPlan,
       subscriptionPlans,
@@ -110,6 +110,21 @@ export const CoinStoreMobileBiffle = ({
     };
   }, [timerPack, exclusiveDeals, topPlans]);
 
+  const bannerPack = offers.bannerPack;
+  const bannerProductId = bannerPack?.product_id;
+  const weeklyBannerSplit = weeklyBannerPresentation({
+    plans: listedWeeklies,
+    highlightedId: highlightedSubscriptionId,
+    coinBannerVisible:
+      bannerPack != null || biffleIntroVisible(introCard, bannerProductId),
+    isMember,
+  });
+  const weeklyBanner = weeklyBannerSplit.banner;
+  const weeklyPlans = weeklyBannerSplit.rows;
+  const weeklyBannerPack = weeklyBanner
+    ? weeklyPlanToStorePack(weeklyBanner)
+    : null;
+
   const [busyKey, setBusyKey] = useState<string | null>(null);
   useEffect(() => {
     if (!paymentInProgress) setBusyKey(null);
@@ -125,6 +140,9 @@ export const CoinStoreMobileBiffle = ({
     }> = [];
     if (offers.bannerPack) {
       cards.push({ surface: "coin", pack: offers.bannerPack });
+    }
+    if (weeklyBannerPack) {
+      cards.push({ surface: "weekly", pack: weeklyBannerPack });
     }
     if (
       introCard?.kind === "coin" &&
@@ -171,10 +189,9 @@ export const CoinStoreMobileBiffle = ({
     onRecharge(tagged);
   };
 
-  const bannerPack = offers.bannerPack;
-  const bannerProductId = bannerPack?.product_id;
   const hasRows =
     bannerPack != null ||
+    weeklyBannerPack != null ||
     biffleIntroVisible(introCard, bannerProductId) ||
     weeklyPlans.length > 0 ||
     offers.exclusive.length > 0 ||
@@ -225,6 +242,16 @@ export const CoinStoreMobileBiffle = ({
             disabled={rowDisabled(storeCardKey("coin", bannerPack))}
             busyLabel={busyLabelFor(storeCardKey("coin", bannerPack))}
             onBuy={() => buy(bannerPack, "coin")}
+          />
+        )}
+
+        {weeklyBannerPack && (
+          <HighlightedCoinBanner
+            mode="weekly"
+            pack={weeklyBannerPack}
+            disabled={rowDisabled(storeCardKey("weekly", weeklyBannerPack))}
+            busyLabel={busyLabelFor(storeCardKey("weekly", weeklyBannerPack))}
+            onBuy={() => buy(weeklyBannerPack, "weekly")}
           />
         )}
 

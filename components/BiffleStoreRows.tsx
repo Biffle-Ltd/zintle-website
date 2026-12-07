@@ -102,6 +102,7 @@ export function BiffleBalanceLabel({
 
 export function HighlightedCoinBanner({
   pack,
+  mode = "exclusive",
   disabled,
   busyLabel = null,
   onBuy,
@@ -114,6 +115,8 @@ export function HighlightedCoinBanner({
     | "discountPercentage"
     | "currencySymbol"
   >;
+  /** Weekly plan that replaced the intro coin. Same timer, no sale strike. */
+  mode?: "exclusive" | "weekly";
   disabled: boolean;
   busyLabel?: string | null;
   onBuy: () => void;
@@ -121,7 +124,10 @@ export function HighlightedCoinBanner({
   const clock = useDayCountdown();
   const price = catalogPriceDisplay(pack);
   const badge =
-    price.percent != null ? formatDiscountBadge(price.percent) : null;
+    mode === "exclusive" && price.percent != null
+      ? formatDiscountBadge(price.percent)
+      : null;
+  const weekly = mode === "weekly";
   return (
     <PressableCard
       onClick={onBuy}
@@ -152,7 +158,9 @@ export function HighlightedCoinBanner({
               {badge} off
             </span>
           ) : null}
-          <span className="whitespace-nowrap">Exclusive Offer</span>
+          <span className="whitespace-nowrap">
+            {weekly ? "Limited Time Offer" : "Exclusive Offer"}
+          </span>
         </span>
         <span className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
           <span className="inline-flex items-center gap-1">
@@ -163,8 +171,9 @@ export function HighlightedCoinBanner({
           <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full bg-white px-2.5 py-1 text-[22px] font-extrabold leading-none text-[#9D174D] shadow-[0_4px_12px_rgba(80,0,40,0.18)]">
             <span className="whitespace-nowrap">
               {formatBiffleAmount(price.main, price.symbol)}
+              {weekly ? " only" : ""}
             </span>
-            {price.struck != null ? (
+            {!weekly && price.struck != null ? (
               <span className="whitespace-nowrap text-[15px] font-medium line-through decoration-2">
                 <span className="sr-only">was </span>
                 {formatBiffleAmount(price.struck, price.symbol)}

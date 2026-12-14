@@ -1,8 +1,14 @@
+import {
+  readAdParamsFromSearch,
+  rememberAdParams,
+  type AdParams,
+} from "./fbAdParams";
 import { headerSafeToken } from "./headerSafeToken";
 import { HOST } from "./host";
 
 const CAMPAIGN_FBCLID_KEY = "zintle_campaign_fbclid";
 const CAMPAIGN_FB_STORED_KEY = "zintle_campaign_fb_stored";
+const CAMPAIGN_AD_PARAMS_KEY = "zintle_campaign_ad_params";
 const CAMPAIGN_FB_ATTRIBUTION_LINKED_KEY = "zintle_campaign_fb_attribution_linked";
 
 type FbRedirectApiResponse = {
@@ -93,7 +99,32 @@ export function resolveCampaignFbclid(
   return getPersistedCampaignFbclid(organisationId);
 }
 
-/** Store click attribution (public). Same API as `/fb-redirect` page. */
+/**
+ * Ad parameters for this click. The landing URL has them; later routes drop
+ * them from the query string, so the session keeps a copy per click.
+ */
+function resolveCampaignAdParams(
+  organisationId: string,
+  clickId: string,
+): AdParams {
+  const fromUrl = readAdParamsFromSearch(window.location.search, clickId);
+  try {
+    return rememberAdParams(
+      sessionStorage,
+      CAMPAIGN_AD_PARAMS_KEY,
+      attributionKey(organisationId, clickId),
+      fromUrl,
+    );
+  } catch {
+    // Reading `sessionStorage` itself can throw when storage is blocked.
+    return fromUrl;
+  }
+}
+
+/**
+ * Store click attribution (public). Same API as `/fb-redirect` page.
+ * Sends the ad's campaign, ad set, and ad parameters with the click.
+ */
 export async function storeFacebookClickAttribution(
   fbclid: string,
   organisationId: string,
@@ -101,7 +132,11 @@ export async function storeFacebookClickAttribution(
   const clickId = normalizeFbclid(fbclid);
   if (!clickId) return null;
 
-  const url = `${HOST}/api/v1/attribution/redirect/fb_redirect/?fbclid=${encodeURIComponent(clickId)}`;
+  const query = new URLSearchParams(
+    resolveCampaignAdParams(organisationId, clickId),
+  );
+  query.set("fbclid", clickId);
+  const url = `${HOST}/api/v1/attribution/redirect/fb_redirect/?${query.toString()}`;
   const r = await fetch(url, {
     headers: { "X-Organisation-ID": organisationId },
   });

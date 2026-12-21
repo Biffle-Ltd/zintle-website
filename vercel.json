@@ -9,6 +9,7 @@
     { "source": "/terms", "destination": "/terms/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },
     { "source": "/refund", "destination": "/refund/index.html" },
+    { "source": "/child-safety", "destination": "/child-safety/index.html" },
     {
       "source": "/child-safety-standards",
       "destination": "/child-safety-standards/index.html"

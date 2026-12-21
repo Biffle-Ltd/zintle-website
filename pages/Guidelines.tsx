@@ -98,17 +98,21 @@ export const Guidelines = () => (
 
         <section className="znw-sec" id="minors">
           <h2><span className="em">🧒</span> 4. Child Safety — Zero Tolerance</h2>
-          <p className="intro">Protecting children is our highest priority and is non-negotiable. Zintle has zero tolerance for any content or behaviour that sexualises, endangers or exploits a minor (a person under 18).</p>
+          <p className="intro">Zintle, operated by Sofnics Tech Labs Pvt. Ltd. (Sofnics Tech Labs), prohibits Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM). A minor is anyone under 18. Zintle is an 18+ platform. Protecting children is our highest priority and is non-negotiable.</p>
           <ul className="clean no">
+            <li><span className="mk">✕</span> Sexual content involving minors, and any sexual depiction of a minor, is prohibited.</li>
             <li><span className="mk">✕</span> Any child sexual abuse material (CSAM) or sexualised depiction of a minor — real, fictional, drawn or AI-generated — is strictly prohibited and will be removed, the account terminated, and the matter reported to the authorities as required under the <strong>POCSO Act, 2012</strong> and the IT Act.</li>
-            <li><span className="mk">✕</span> Grooming, or any attempt to befriend, isolate or sexualise a minor, is prohibited and reported.</li>
+            <li><span className="mk">✕</span> Grooming, sexual conversations, or sexual role-play involving minors is prohibited and reported.</li>
+            <li><span className="mk">✕</span> Creating, requesting, sharing, or storing CSAM is prohibited.</li>
+            <li><span className="mk">✕</span> AI-generated or fictional sexual content involving minors is prohibited.</li>
             <li><span className="mk">✕</span> Content that endangers a child's safety, including dangerous challenges directed at minors.</li>
           </ul>
+          <p>Violations lead to content removal and account suspension. Confirmed CSAM is reported to the relevant authorities, including India&apos;s cybercrime process where required. Report concerns in the Zintle app, or email <a href="mailto:support@zintle.ai" style={{ color: "var(--pink)", fontWeight: 600 }}>support@zintle.ai</a>.</p>
           <div className="znw-callout warn">
             <p><span className="t">Age requirement &amp; mature content</span>Zintle is intended for users 18 and older. Any mature themes permitted by these guidelines are strictly age-gated and kept separate from general experiences. We deploy measures to keep minors away from inappropriate characters and content, and we honour verifiable parental-consent requirements for children's data under the DPDP framework.</p>
           </div>
           <p style={{ marginTop: 14 }}>
-            <Link to="/child-safety-standards">Read the full Child Safety Standards →</Link>
+            <Link to="/child-safety">Read the full Child Safety Standards →</Link>
           </p>
         </section>
 

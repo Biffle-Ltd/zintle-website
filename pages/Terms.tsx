@@ -10,7 +10,7 @@ export const Terms = () => (
         <p className="znw-lede">These Terms of Use ("Terms") govern your access to and use of the Zintle application and website operated by <strong>Sofnics Tech Labs Pvt. Ltd.</strong> ("Zintle", "we", "us"). By using Zintle, you accept these Terms.</p>
         <p className="znw-updated">Last updated: December 2026 · Governed by the laws of India</p>
         <nav className="znw-toc">
-          {[["#eligibility","Eligibility"],["#account","Your account"],["#use","Acceptable use"],["#content","Content & IP"],["#ai","AI & guidance"],["#payments","Payments"],["#termination","Termination"],["#liability","Liability"],["#law","Governing law"],["#contact","Contact"]].map(([h, l]) => <a key={h} href={h}>{l}</a>)}
+          {[["#eligibility","Eligibility"],["#child-safety","Child safety"],["#account","Your account"],["#use","Acceptable use"],["#content","Content & IP"],["#ai","AI & guidance"],["#payments","Payments"],["#termination","Termination"],["#liability","Liability"],["#law","Governing law"],["#contact","Contact"]].map(([h, l]) => <a key={h} href={h}>{l}</a>)}
         </nav>
       </div>
     </header>
@@ -24,7 +24,14 @@ export const Terms = () => (
             <li><span className="mk">◆</span> You must be <strong>18 years or older</strong> and capable of forming a binding contract under Indian law to use Zintle.</li>
             <li><span className="mk">◆</span> By using the Platform, you confirm that the information you provide is accurate and that you are not barred from using it under any applicable law.</li>
             <li><span className="mk">◆</span> If you use Zintle on behalf of an organisation, you confirm you are authorised to bind it to these Terms.</li>
+            <li><span className="mk">◆</span> Zintle is an 18+ platform. A minor is anyone under 18. Minors may not use Zintle.</li>
           </ul>
+        </section>
+
+        <section className="znw-sec" id="child-safety">
+          <h2><span className="em">🧒</span> Child Safety Standards</h2>
+          <p>Zintle, operated by Sofnics Tech Labs Pvt. Ltd. (Sofnics Tech Labs), has zero tolerance for Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM). Users must not create, upload, share, request, store, or promote sexual content involving minors, any sexual depiction of a minor, grooming, sexual conversations or sexual role-play involving minors, or AI-generated or fictional sexual content involving minors.</p>
+          <p>Violations lead to content removal and account suspension. Confirmed CSAM is reported to the relevant authorities, including India&apos;s cybercrime process where required. Users can report concerns in the Zintle app, and by email at <a href="mailto:support@zintle.ai" style={{ color: "var(--pink)", fontWeight: 600 }}>support@zintle.ai</a> or <a href="mailto:grievance@zintle.ai" style={{ color: "var(--pink)", fontWeight: 600 }}>grievance@zintle.ai</a>. Read the full <Link to="/child-safety" style={{ color: "var(--pink)", fontWeight: 600 }}>Child Safety Standards</Link>.</p>
         </section>
 
         <section className="znw-sec" id="account">

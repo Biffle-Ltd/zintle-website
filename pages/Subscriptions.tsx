@@ -20,6 +20,7 @@ import {
   ZINTLE_POST_LOGIN_REDIRECT_KEY,
 } from "../utils/postLoginRedirect";
 import { resolveCampaignSubscriptionsLanguageGate } from "../utils/campaignLanguageGate";
+import { fetchCampaignActiveFreePlan } from "../utils/campaignFreePlan";
 import { readCampaignAclidFromSearch } from "../utils/tjAclid";
 import {
   linkCampaignTjAttributionSafe,
@@ -200,6 +201,16 @@ function unwrapPlanDetailsJson(json: unknown): MonetizationPlanDetails | null {
 }
 
 /** URI-encoded JSON in query `plan_details` (same pattern as `user` on /coins). */
+const ZINTLE_WEEKLY_TRIAL_SKUS = new Set([
+  "coin_weekly",
+  "coin_weekly_99",
+  "coin_weekly_499",
+]);
+
+function isZintleWeeklyTrialSku(sku: string | undefined): boolean {
+  return !!sku && ZINTLE_WEEKLY_TRIAL_SKUS.has(sku);
+}
+
 function parsePlanDetailsFromUrlSearch(
   search: string,
 ): MonetizationPlanDetails | null {
@@ -680,6 +691,11 @@ export const Subscriptions = ({
 
   const planId = planIdFromQuery ? Number(planIdFromQuery) : null;
   const targetApp = targetAppFromQuery;
+  const isZintleCheckout = !isBiffleOrganisationId(organisationId);
+  const [zintlePlanRefreshDone, setZintlePlanRefreshDone] = useState(
+    () => !isZintleCheckout,
+  );
+  const [zintlePlanRefreshFailed, setZintlePlanRefreshFailed] = useState(false);
 
   // // Plan listing state (currently unused as we no longer fetch plans)
   // const [plans, setPlans] = useState<Plan[]>([]);
@@ -887,8 +903,108 @@ export const Subscriptions = ({
   ]);
 
   useEffect(() => {
+    if (!isZintleCheckout || !isLoggedIn) {
+      setZintlePlanRefreshFailed(false);
+      setZintlePlanRefreshDone(true);
+      return;
+    }
+    const authToken = headerSafeToken(token);
+    if (!authToken) {
+      setZintlePlanRefreshFailed(false);
+      setZintlePlanRefreshDone(true);
+      return;
+    }
+    let cancelled = false;
+    setZintlePlanRefreshFailed(false);
+    setZintlePlanRefreshDone(false);
+    void (async () => {
+      const urlPlan = parsePlanDetailsFromUrlSearch(location.search);
+      let currentSku = urlPlan?.subscription_id;
+      const failRefresh = (err: unknown) => {
+        console.error("[Subscriptions] Failed to refresh Zintle trial plan", err);
+        setZintlePlanRefreshFailed(true);
+        setPlanDetailsState({
+          loading: false,
+          error: "Could not load plan details. Try again later.",
+          data: null,
+        });
+        setZintlePlanRefreshDone(true);
+      };
+      try {
+        if (!isCampaign && !currentSku && planId) {
+          const detailsResponse = await fetchPlanDetailsResponse(
+            planId,
+            organisationId,
+            authToken,
+          );
+          const detailsJson: unknown = await detailsResponse.json().catch(() => ({}));
+          if (cancelled) return;
+          currentSku = unwrapPlanDetailsJson(detailsJson)?.subscription_id;
+        }
+        if (!isCampaign && !isZintleWeeklyTrialSku(currentSku)) {
+          if (!cancelled) setZintlePlanRefreshDone(true);
+          return;
+        }
+        const plan = await fetchCampaignActiveFreePlan(
+          organisationId,
+          authToken,
+        );
+        if (cancelled) return;
+        const next = new URLSearchParams(
+          location.search.startsWith("?")
+            ? location.search.slice(1)
+            : location.search,
+        );
+        const nextDetails = encodeURIComponent(JSON.stringify({ data: plan }));
+        if (
+          next.get("plan_id") !== String(plan.id) ||
+          next.get("plan_details") !== nextDetails
+        ) {
+          next.set("plan_id", String(plan.id));
+          next.set("plan_details", nextDetails);
+          navigate(`${location.pathname}?${next.toString()}`, { replace: true });
+          return;
+        }
+        setZintlePlanRefreshDone(true);
+      } catch (err) {
+        if (cancelled) return;
+        if (isCampaign || isZintleWeeklyTrialSku(currentSku)) {
+          failRefresh(err);
+          return;
+        }
+        setZintlePlanRefreshDone(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isZintleCheckout,
+    isCampaign,
+    isLoggedIn,
+    planId,
+    token,
+    organisationId,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
+
+  useEffect(() => {
     if (!isLoggedIn || !planId) {
       setPlanDetailsState({ loading: false, error: null, data: null });
+      return;
+    }
+    if (isZintleCheckout && !zintlePlanRefreshDone) {
+      setPlanDetailsState((s) => ({ ...s, loading: true, error: null }));
+      return;
+    }
+    if (isZintleCheckout && zintlePlanRefreshFailed) {
+      setPlanDetailsState({
+        loading: false,
+        error: "Could not load plan details. Try again later.",
+        data: null,
+      });
       return;
     }
 
@@ -969,11 +1085,17 @@ export const Subscriptions = ({
     organisationId,
     location.search,
     promptCampaignReLogin,
+    isZintleCheckout,
+    zintlePlanRefreshDone,
+    zintlePlanRefreshFailed,
   ]);
 
 
   const handleInitiateMandate = async (options?: MandateInitOptions) => {
     if (!planId) return;
+    if (isZintleCheckout && (!zintlePlanRefreshDone || zintlePlanRefreshFailed)) {
+      return;
+    }
     const appTarget = options?.targetAppOverride ?? targetApp;
     if (!appTarget) return;
     setMandateInitLoading(true);
@@ -1141,14 +1263,16 @@ export const Subscriptions = ({
       isLoggedIn &&
       !autoInitiated &&
       !mandate &&
-      !mandateInitLoading
+      !mandateInitLoading &&
+      zintlePlanRefreshDone &&
+      !zintlePlanRefreshFailed
     ) {
       setAutoInitiated(true);
       // Fire and forget; errors will surface in UI via state
       void handleInitiateMandate();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planId, isLoggedIn, isCampaign]);
+  }, [planId, isLoggedIn, isCampaign, zintlePlanRefreshDone, zintlePlanRefreshFailed]);
 
   const handleValidateMandate = async () => {
     if (!mandate?.id) {

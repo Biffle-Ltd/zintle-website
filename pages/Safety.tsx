@@ -19,6 +19,7 @@ export const Safety = () => (
             ["#labelled", "AI labelling"],
             ["#control", "Your chats"],
             ["#healthy", "Healthy use"],
+            ["#child-safety", "Child safety"],
             ["#report", "Report & help"],
           ].map(([h, l]) => (
             <a key={h} href={h}>
@@ -72,6 +73,48 @@ export const Safety = () => (
           </p>
         </section>
 
+        <section className="znw-sec" id="child-safety">
+          <h2>
+            <span className="em">🧒</span> Child Safety Standards
+          </h2>
+          <p className="intro">
+            Zintle, operated by Sofnics Tech Labs Pvt. Ltd. (Sofnics Tech Labs),
+            prohibits Child Sexual Abuse and Exploitation (CSAE) and Child
+            Sexual Abuse Material (CSAM). Zintle is an 18+ platform. A minor is
+            anyone under 18.
+          </p>
+          <ul className="znw-clean">
+            <li>
+              <span className="mk">✕</span> Sexual content involving minors is
+              prohibited
+            </li>
+            <li>
+              <span className="mk">✕</span> Any sexual depiction of a minor is
+              prohibited
+            </li>
+            <li>
+              <span className="mk">✕</span> Grooming, sexual conversations, or
+              sexual role-play involving minors is prohibited
+            </li>
+            <li>
+              <span className="mk">✕</span> Creating, requesting, sharing, or
+              storing CSAM is prohibited
+            </li>
+            <li>
+              <span className="mk">✕</span> AI-generated or fictional sexual
+              content involving minors is prohibited
+            </li>
+          </ul>
+          <p>
+            Violations lead to content removal and account suspension. Confirmed
+            CSAM is reported to the relevant authorities, including India&apos;s
+            cybercrime process where required. Report concerns in the Zintle
+            app, or email{" "}
+            <a href="mailto:support@zintle.ai">support@zintle.ai</a>. Read the
+            full <Link to="/child-safety">Child Safety Standards</Link>.
+          </p>
+        </section>
+
         <section className="znw-sec" id="report">
           <h2>
             <span className="em">🚩</span> Report and get help
@@ -118,7 +161,7 @@ export const Safety = () => (
 
         <div style={{ textAlign: "center", margin: "32px 0 6px" }}>
           <Link
-            to="/child-safety-standards"
+            to="/child-safety"
             className="pill pill-grad"
             style={{
               height: 50,

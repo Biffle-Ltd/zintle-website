@@ -74,10 +74,16 @@ export const MARKETING_ROUTE_META: RouteMeta[] = [
       "When refunds apply for Zintle coins, PRO plans and the ₹2 trial.",
   },
   {
+    path: "/child-safety",
+    title: "Child Safety Standards · Zintle",
+    description:
+      "Zintle, operated by Sofnics Tech Labs Pvt. Ltd., has zero tolerance for Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM).",
+  },
+  {
     path: "/child-safety-standards",
     title: "Child Safety Standards · Zintle",
     description:
-      "Zintle's zero-tolerance standards for child safety, reporting and enforcement.",
+      "Zintle, operated by Sofnics Tech Labs Pvt. Ltd., has zero tolerance for Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM).",
   },
 ];
 

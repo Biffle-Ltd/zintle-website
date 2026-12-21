@@ -11,6 +11,7 @@ import {
   SITE_ORIGIN,
   type RouteMeta,
 } from "./utils/routeMeta";
+import { childSafetyPrerenderHtml } from "./pages/childSafetyContent";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ZNW_BOOT_FILE = path.join(__dirname, "znw-boot.js");
@@ -119,7 +120,16 @@ function prerenderMarketingHtml(): Plugin {
       }
       const html = fs.readFileSync(source, "utf8");
       for (const meta of MARKETING_ROUTE_META) {
-        const rendered = injectMarketingMeta(html, meta);
+        let rendered = injectMarketingMeta(html, meta);
+        if (
+          meta.path === "/child-safety" ||
+          meta.path === "/child-safety-standards"
+        ) {
+          rendered = rendered.replace(
+            '<div id="root"></div>',
+            `<div id="root">${childSafetyPrerenderHtml()}</div>`,
+          );
+        }
         if (meta.path === "/") {
           fs.writeFileSync(source, rendered);
           continue;

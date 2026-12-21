@@ -23,5 +23,10 @@ describe("Zintle campaign login plan refresh", () => {
     const zintleBranch = gateSource.slice(start, start + 700);
     assert.match(zintleBranch, /refreshCampaignCheckoutPlanPath/);
     assert.match(zintleBranch, /token: opts\.token/);
+    assert.match(zintleBranch, /campaignLandingFromCheckoutPath/);
+    assert.doesNotMatch(
+      zintleBranch,
+      /catch \(refreshErr\) \{[\s\S]*opts\.navigate\(opts\.checkoutPath\)/,
+    );
   });
 });

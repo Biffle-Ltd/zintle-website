@@ -4064,7 +4064,7 @@ const SafetySection = () => (
             <span>·</span>
             <Link to="/privacy">Privacy Policy</Link>
             <span>·</span>
-            <Link to="/child-safety-standards">Child Safety</Link>
+            <Link to="/child-safety">Child Safety Standards</Link>
           </div>
         </div>
       </div>
@@ -4257,7 +4257,7 @@ const Footer = () => {
               {footerLink("/terms", "Terms of Use")}
               {footerLink("/privacy", "Privacy Policy")}
               {footerLink("/refund", "Refund Policy")}
-              {footerLink("/child-safety-standards", "Child Safety")}
+              {footerLink("/child-safety", "Child Safety Standards")}
             </div>
           </div>
         </div>
@@ -4633,7 +4633,7 @@ const Layout = () => {
             />
           }
         />
-        <Route path="/child-safety" element={<PreserveSearchRedirect pathname="/child-safety-standards" />} />
+        <Route path="/child-safety" element={<ChildSafety />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/safety" element={<Safety />} />
         <Route path="/guidelines" element={<Guidelines />} />

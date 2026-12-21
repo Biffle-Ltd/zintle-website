@@ -107,7 +107,7 @@ export async function navigateAfterCampaignLoginGate(opts: {
       opts.navigate(checkoutPath);
     } catch (refreshErr) {
       console.error("[Campaign] Failed to refresh plan details", refreshErr);
-      opts.navigate(opts.checkoutPath);
+      opts.navigate(campaignLandingFromCheckoutPath(opts.checkoutPath));
     }
     return;
   }

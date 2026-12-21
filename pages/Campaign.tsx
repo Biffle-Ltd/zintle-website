@@ -252,7 +252,7 @@ export function Campaign({
     return () => {
       abort.abort();
     };
-  }, [isBiffle, location.search, organisationId, setShowLogin]);
+  }, [isBiffle, location.search, organisationId, setShowLogin, loginOpen]);
 
   const handleCampaignMediaReady = useCallback(() => {
     if (!activePlan?.id || freeTrialViewedSentRef.current) return;

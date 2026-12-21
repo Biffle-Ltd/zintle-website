@@ -87,7 +87,8 @@ export async function resolveCampaignLanguageGate(opts: {
 
 /**
  * Post-login campaign navigation: Biffle only — language screen when needed, otherwise checkout.
- * Zintle campaign flows navigate straight to checkout (unchanged).
+ * Zintle still re-fetches the trial plan with the JWT so remainders 7/8/9
+ * leave the logged-out ₹49 SKU before checkout.
  */
 export async function navigateAfterCampaignLoginGate(opts: {
   checkoutPath: string;
@@ -97,7 +98,17 @@ export async function navigateAfterCampaignLoginGate(opts: {
   languageSearchQuery?: string;
 }): Promise<void> {
   if (!isBiffleCampaignLanguageFlow(opts.organisationId)) {
-    opts.navigate(opts.checkoutPath);
+    try {
+      const checkoutPath = await refreshCampaignCheckoutPlanPath({
+        checkoutPath: opts.checkoutPath,
+        organisationId: opts.organisationId,
+        token: opts.token,
+      });
+      opts.navigate(checkoutPath);
+    } catch (refreshErr) {
+      console.error("[Campaign] Failed to refresh plan details", refreshErr);
+      opts.navigate(opts.checkoutPath);
+    }
     return;
   }
 

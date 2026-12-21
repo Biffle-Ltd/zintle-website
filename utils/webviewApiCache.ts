@@ -9,9 +9,9 @@ export const SUBSCRIPTION_PACKS_CACHE_TTL_MS = 10 * 60 * 1000;
 /** Membership can change after a purchase — keep this short and bust on success. */
 export const USER_DETAILS_CACHE_TTL_MS = 60 * 1000;
 
-/** Bumped after fingerprint keys stopped embedding JWT suffixes. */
-export const API_CACHE_KEY_PREFIX = "znw.v2.";
-const LEGACY_API_CACHE_PREFIXES = ["znw.v1."] as const;
+/** Bumped so a catalog cached before the Zintle half-coin experiment is dropped. */
+export const API_CACHE_KEY_PREFIX = "znw.v3.";
+const LEGACY_API_CACHE_PREFIXES = ["znw.v1.", "znw.v2."] as const;
 /** Drop unread keys (JWT refresh orphans) even if their per-entry TTL was shorter. */
 const API_CACHE_HARD_EXPIRE_MS = 10 * 60 * 1000;
 

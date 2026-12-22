@@ -1,6 +1,7 @@
 /**
  * Meta Pixel custom events for /coins (see pixel-events.md).
- * Sends only when URL has a non-empty `id` query param (JWT / token).
+ * Sends only when the page was opened with a non-empty `id` query param (JWT / token).
+ * `id`, `user`, `device_info` and `app_info` come from utils/privateQuery.ts.
  *
  * Product defaults (confirm with stakeholders if needed):
  * - Optional user profile: URL query `user` (JSON, URI-encoded) for user_id / phone_number / email.
@@ -13,6 +14,7 @@ import { getPaymentGatewayFromUrl } from "./paymentGateway";
 import { sendCoinAnalyticsEvent } from "./coinAnalyticsApi";
 import { sendMetaPixelCustomEvent } from "./metaPixel";
 import { getOrganisationIdFromSearch } from "./organisationIdFromUrl";
+import { readQueryWithPrivate } from "./privateQuery";
 
 export type DeviceInfo = {
   platform: string;
@@ -278,9 +280,7 @@ export function parseCoinPixelContext(
   search: string,
   pathname?: string,
 ): ParsedCoinPixelContext | null {
-  const params = new URLSearchParams(
-    search.startsWith("?") ? search.slice(1) : search,
-  );
+  const params = readQueryWithPrivate(search, pathname);
   const id = params.get("id");
   if (!id || !String(id).trim()) return null;
 

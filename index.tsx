@@ -71,7 +71,6 @@ import {
 } from "./utils/organisationIdFromUrl";
 import {
   ZINTLE_POST_LOGIN_REDIRECT_KEY,
-  withJwtInQuery,
 } from "./utils/postLoginRedirect";
 import {
   canonicalizeWebCallPostLoginPath,
@@ -130,6 +129,7 @@ import {
   updateUserLanguages,
 } from "./utils/userProfileApi";
 import { fetchSubscriptionPlans, EMPTY_COIN_STORE_PLANS, type CoinStoreSubscriptionPlans } from "./utils/subscriptionPlansApi";
+import { readQueryWithPrivate } from "./utils/privateQuery";
 import {
   coinStoreSessionKey,
   parseIsMemberQueryParam,
@@ -1954,10 +1954,9 @@ const CoinStore = ({
               return;
             }
 
-            const dest =
-              jwt && isBiffle && !pending.startsWith("/campaign/call")
-                ? withJwtInQuery(pending, jwt)
-                : pending;
+            // Login saved the JWT in storage. Trackers can read the URL, so
+            // the next page takes the token from storage instead.
+            const dest = pending;
             const replace = dest.startsWith("/campaign/call");
 
             if (isCampaignLoginFlow && jwt) {
@@ -4316,7 +4315,13 @@ const Layout = () => {
     isCoinsPage && isQuickRechargeFromSearch(location.search);
   const isSubscriptionsPage = appPath === "/subscriptions";
   const hasQueryAuth = Boolean(
-    headerSafeToken(new URLSearchParams(location.search).get("id")),
+    headerSafeToken(
+      readQueryWithPrivate(
+        location.search,
+        location.pathname,
+        organisationId,
+      ).get("id"),
+    ),
   );
   const isCampaignQuery = parseIsCampaignParam(
     new URLSearchParams(location.search).get("is_campaign"),

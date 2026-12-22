@@ -1,6 +1,15 @@
-import { isBiffleOrganisationId } from "./organisationIdFromUrl.ts";
+import {
+  BIFFLE_ORGANISATION_ID,
+  DEFAULT_ORGANISATION_ID,
+  isBiffleOrganisationId,
+} from "./organisationIdFromUrl.ts";
 import { headerSafeToken } from "./headerSafeToken.ts";
 import { clearAllLoginContactStorage } from "./loginContactStorage.ts";
+import {
+  clearPrivateToken,
+  readQueryWithPrivate,
+  setPrivateToken,
+} from "./privateQuery.ts";
 
 export const ZINTLE_JWT_STORAGE_KEY = "zintle_jwt";
 export const BIFFLE_JWT_STORAGE_KEY = "biffle_jwt";
@@ -29,6 +38,12 @@ function removeLocal(key: string): void {
   }
 }
 
+function canonicalOrganisationId(organisationId: string | undefined): string {
+  return isBiffleOrganisationId(organisationId)
+    ? BIFFLE_ORGANISATION_ID
+    : DEFAULT_ORGANISATION_ID;
+}
+
 export function getJwtFromStorage(
   organisationId: string | undefined,
 ): string | null {
@@ -47,11 +62,19 @@ export function setJwtForOrganisation(
   } else {
     writeLocal(ZINTLE_JWT_STORAGE_KEY, token);
   }
+  const org = canonicalOrganisationId(organisationId);
+  if (getJwtFromStorage(organisationId) === token) {
+    clearPrivateToken(org);
+  } else {
+    // Storage is blocked. Keep the login for this page.
+    setPrivateToken(org, token);
+  }
 }
 
 export function clearJwtForOrganisation(
   organisationId: string | undefined,
 ): void {
+  clearPrivateToken(canonicalOrganisationId(organisationId));
   if (isBiffleOrganisationId(organisationId)) {
     removeLocal(BIFFLE_JWT_STORAGE_KEY);
   } else {
@@ -60,6 +83,8 @@ export function clearJwtForOrganisation(
 }
 
 export function clearAllJwtStorage(): void {
+  clearPrivateToken(DEFAULT_ORGANISATION_ID);
+  clearPrivateToken(BIFFLE_ORGANISATION_ID);
   removeLocal(ZINTLE_JWT_STORAGE_KEY);
   removeLocal(BIFFLE_JWT_STORAGE_KEY);
   clearAllLoginContactStorage();
@@ -69,13 +94,18 @@ export function hasAnyJwtInStorage(): boolean {
   return !!(readLocal(ZINTLE_JWT_STORAGE_KEY) || readLocal(BIFFLE_JWT_STORAGE_KEY));
 }
 
-/** Query `id` wins when it is header-safe; otherwise fall back to org storage. */
+/**
+ * The page token (query `id`, held by utils/privateQuery.ts) wins when it is
+ * header-safe; otherwise fall back to org storage.
+ */
 export function resolvePageAuthToken(
   search: string,
   organisationId: string | undefined,
 ): string | null {
-  const params = new URLSearchParams(
-    search.startsWith("?") ? search.slice(1) : search,
+  const params = readQueryWithPrivate(
+    search,
+    undefined,
+    canonicalOrganisationId(organisationId),
   );
   return (
     headerSafeToken(params.get("id")) ||

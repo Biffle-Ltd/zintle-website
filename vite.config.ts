@@ -93,7 +93,11 @@ function marketingHeadTags(meta: RouteMeta): string {
     .join("\n    ");
 }
 
-function injectMarketingMeta(html: string, meta: RouteMeta): string {
+function injectMarketingMeta(
+  html: string,
+  meta: RouteMeta,
+  options: { preloadHero: boolean } = { preloadHero: true },
+): string {
   const tags = marketingHeadTags(meta);
   html = html.replace(/<title>[^<]*<\/title>\s*/i, "");
   html = html.replace(/\s*<meta\s+name="description"[^>]*>\s*/i, "");
@@ -102,10 +106,32 @@ function injectMarketingMeta(html: string, meta: RouteMeta): string {
     throw new Error("prerender-marketing-html: viewport meta missing");
   }
   const preload =
-    meta.path === "/"
+    options.preloadHero && meta.path === "/"
       ? `\n    <link rel="preload" as="image" href="/hero-app.webp" type="image/webp" fetchpriority="high" />`
       : "";
   return html.replace(viewport[0], `${viewport[0]}\n    ${tags}${preload}`);
+}
+
+const APP_SHELL_FILE = "app-shell.html";
+
+/**
+ * vercel.json serves this file for every route without its own HTML: /coins,
+ * /subscriptions, /campaign, /fb-redirect and so on. It has the homepage's meta
+ * tags but not its hero image preload, and the icon is inline. The Zintle app
+ * keeps no cache, so each linked file costs a request on every open.
+ * The homepage keeps icon files because search engines cannot use inline ones.
+ */
+function appShellHtml(html: string, homeMeta: RouteMeta): string {
+  const icon = fs.readFileSync(path.join(__dirname, "public/favicon-32.png"));
+  const inlineIcon = `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,${icon.toString("base64")}" />`;
+  const iconLinks = /<link\s+rel="(?:apple-touch-)?icon"[^>]*>\s*/gi;
+  if (!iconLinks.test(html)) {
+    throw new Error("prerender-marketing-html: icon links missing");
+  }
+  const withoutIcons = html.replace(iconLinks, "");
+  return injectMarketingMeta(withoutIcons, homeMeta, {
+    preloadHero: false,
+  }).replace("</title>", () => `</title>\n    ${inlineIcon}`);
 }
 
 function prerenderMarketingHtml(): Plugin {
@@ -131,6 +157,10 @@ function prerenderMarketingHtml(): Plugin {
           );
         }
         if (meta.path === "/") {
+          fs.writeFileSync(
+            path.join(dist, APP_SHELL_FILE),
+            appShellHtml(html, meta),
+          );
           fs.writeFileSync(source, rendered);
           continue;
         }
@@ -141,6 +171,10 @@ function prerenderMarketingHtml(): Plugin {
     },
   };
 }
+
+/** Google Analytics runs on every page. Load it as one file instead of three. */
+const FIREBASE_ANALYTICS_MODULES =
+  /node_modules\/(?:@firebase\/(?:app|analytics|installations|component|logger|util)|firebase\/(?:app|analytics)|idb)\//;
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -175,6 +209,17 @@ export default defineConfig(({ mode }) => {
       host: "localhost",
       strictPort: true,
       proxy: zintleStatsProxy,
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (FIREBASE_ANALYTICS_MODULES.test(id.replaceAll("\\", "/"))) {
+              return "firebase-analytics";
+            }
+          },
+        },
+      },
     },
     resolve: {
       alias: {

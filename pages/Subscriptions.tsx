@@ -16,6 +16,7 @@ import {
 import { triggerCampaignFbRedirect } from "../utils/campaignFbRedirect";
 import { getOrganisationIdFromSearch, isBiffleOrganisationId } from "../utils/organisationIdFromUrl";
 import { clearJwtForOrganisation, resolvePageAuthToken } from "../utils/authStorage";
+import { readQueryWithPrivate } from "../utils/privateQuery";
 import {
   ZINTLE_POST_LOGIN_REDIRECT_KEY,
 } from "../utils/postLoginRedirect";
@@ -315,13 +316,14 @@ function autopayFooterText(plan: MonetizationPlanDetails): string {
   return "Autopay. Cancel anytime.";
 }
 
-function parseUserFromSearch(search: string): {
+function parseUserFromSearch(
+  search: string,
+  organisationId: string,
+): {
   email: string;
   phone: string;
 } {
-  const params = new URLSearchParams(
-    search.startsWith("?") ? search.slice(1) : search,
-  );
+  const params = readQueryWithPrivate(search, undefined, organisationId);
   const raw = params.get("user");
   if (!raw?.trim()) return { email: "", phone: "" };
   try {
@@ -343,7 +345,7 @@ function resolveUserContact(
   search: string,
   organisationId: string,
 ): { email: string; phone: string } {
-  const fromUrl = parseUserFromSearch(search);
+  const fromUrl = parseUserFromSearch(search, organisationId);
   const storedPhone = getLoginPhoneForOrganisation(organisationId);
   return {
     email: fromUrl.email,
@@ -674,7 +676,6 @@ export const Subscriptions = ({
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
-  const tokenFromQuery = searchParams.get("id");
   const planIdFromQuery = searchParams.get("plan_id");
   const isCampaign = parseIsCampaignParam(searchParams.get("is_campaign"));
   const fbclidFromUrl = searchParams.get("fbclid")?.trim() ?? "";
@@ -889,17 +890,12 @@ export const Subscriptions = ({
       error: "Session expired. Please log in again.",
       data: null,
     });
-    if (headerSafeToken(tokenFromQuery)) {
-      navigate(redirect, { replace: true });
-    }
     setShowLogin(true);
   }, [
     location.pathname,
     location.search,
-    navigate,
     organisationId,
     setShowLogin,
-    tokenFromQuery,
   ]);
 
   useEffect(() => {

@@ -7,6 +7,8 @@
  * Keep org mapping in sync with utils/organisationIdFromUrl.ts.
  * Keep token sanitizing in sync with utils/headerSafeToken.ts.
  * Keep JWT storage keys in sync with utils/authStorage.ts.
+ * Keep the private query keys, storage key and record in sync with
+ *   utils/privateQuery.ts.
  * Keep /coins prefetch URLs in sync with coinPacksApi, userProfileApi,
  *   subscriptionPlansApi, and fetchWalletBalance.
  */
@@ -54,12 +56,98 @@
     }
   }
 
+  /* The apps put the login token and user details in the query. Meta and
+     ShareChat read location.href themselves, so these must be gone from the
+     address bar before their scripts load. */
+  var PRIVATE_KEYS = ["id", "user", "device_info", "app_info"];
+  var PRIVATE_STORAGE_KEY = "znw_private_query";
+
+  function queryKey(part) {
+    var raw = part.split("=")[0].replace(/\+/g, " ");
+    try {
+      return decodeURIComponent(raw);
+    } catch (e) {
+      return raw;
+    }
+  }
+
+  /* A new visit without these params must not pick up an earlier user. */
+  function isReloadOrHistoryVisit() {
+    try {
+      var entry = performance.getEntriesByType("navigation")[0];
+      if (entry) return entry.type === "reload" || entry.type === "back_forward";
+      return performance.navigation.type === 1 || performance.navigation.type === 2;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function takePrivateQuery(params, org, sameVisit) {
+    var record = null;
+    var present = PRIVATE_KEYS.some(function (key) {
+      return params.has(key);
+    });
+    if (present) {
+      var values = {};
+      PRIVATE_KEYS.forEach(function (key) {
+        var value = params.get(key);
+        if (value) values[key] = value;
+      });
+      record = { organisationId: org, values: values };
+      try {
+        window.sessionStorage.setItem(
+          PRIVATE_STORAGE_KEY,
+          JSON.stringify(record),
+        );
+      } catch (e) {
+        /* private mode: the values last until the page reloads */
+      }
+      /* Filter the raw text so every other param keeps its exact encoding. */
+      var kept = window.location.search
+        .slice(1)
+        .split("&")
+        .filter(function (part) {
+          return part && PRIVATE_KEYS.indexOf(queryKey(part)) === -1;
+        })
+        .join("&");
+      try {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          window.location.pathname +
+            (kept ? "?" + kept : "") +
+            window.location.hash,
+        );
+      } catch (e) {
+        /* the page still works with the original address */
+      }
+    } else {
+      try {
+        if (sameVisit || isReloadOrHistoryVisit()) {
+          var saved = JSON.parse(
+            window.sessionStorage.getItem(PRIVATE_STORAGE_KEY) || "null",
+          );
+          if (saved && saved.values && saved.organisationId === org) {
+            record = saved;
+          }
+        } else {
+          window.sessionStorage.removeItem(PRIVATE_STORAGE_KEY);
+        }
+      } catch (e) {
+        /* storage blocked */
+      }
+    }
+    window.__ZNW_PRIVATE_QUERY = record;
+    return record ? record.values : {};
+  }
+
   function detectBoot() {
     var path = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
     var coins = path === "/coins";
     var welcome = path === "/welcome-back-offer";
     var subscriptions = path === "/subscriptions";
     var campaign = path === "/campaign" || path.indexOf("/campaign/") === 0;
+    var fbRedirect = path === "/fb-redirect";
     var params = new URLSearchParams(window.location.search);
     var rawOrg = (params.get("organisation_id") || "").trim();
     var org =
@@ -67,8 +155,10 @@
         ? "BIFFLE1234"
         : organisationIdFromRaw(rawOrg);
     var biffle = org === "BIFFLE1234";
-    var token =
-      headerSafeToken(params.get("id")) || jwtFromStorage(org);
+    /* A payment gateway sends the user back here, so it is not a new visit. */
+    var paymentReturn = path === "/payment-status";
+    var privateValues = takePrivateQuery(params, org, paymentReturn);
+    var token = headerSafeToken(privateValues.id) || jwtFromStorage(org);
     var boot = {
       coins: coins,
       biffle: biffle,
@@ -78,6 +168,9 @@
       welcome: welcome,
       subscriptions: subscriptions,
       campaign: campaign,
+      fbRedirect: fbRedirect,
+      noShareChat:
+        coins || welcome || paymentReturn || path === "/coins/history",
       webview: coins || welcome || subscriptions,
       hasAuth: !!token,
       isCampaign: parseIsCampaign(params.get("is_campaign")),
@@ -154,16 +247,10 @@
       );
       if (!boot.biffle) {
         /* Same path as utils/coinStoreAssets.ts. Starts before the app bundle. */
-        var coinPreload = document.createElement("link");
-        coinPreload.rel = "preload";
-        coinPreload.as = "image";
-        coinPreload.href = "/coin-store/zintle-balance-coin.png";
-        coinPreload.setAttribute("fetchpriority", "high");
-        document.head.appendChild(coinPreload);
         var trialPreload = document.createElement("link");
         trialPreload.rel = "preload";
         trialPreload.as = "image";
-        trialPreload.href = "/coin-store/trial-banner-bg.png";
+        trialPreload.href = "/coin-store/trial-banner-bg.webp";
         document.head.appendChild(trialPreload);
 
         var fontPreconnect = document.createElement("link");
@@ -240,8 +327,11 @@
     }
 
     /* Marketing CSS paints the navy #znw-bg. Campaign/call must not load it or
-       a stalled React chunk leaves a blank dark gradient. */
-    if (!boot.webview && !boot.campaign) {
+       a stalled React chunk leaves a blank dark gradient. The ad redirect page
+       styles itself, so it skips the marketing fonts, icons and CSS. */
+    if (boot.fbRedirect) {
+      /* nothing to load */
+    } else if (!boot.webview && !boot.campaign) {
       addStylesheet(
         "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&display=swap",
       );

@@ -37,6 +37,31 @@ export function sendMetaPixelPageView(organisationId: string): void {
   }
 }
 
+/** Our own analytics API takes these. They must not go to Meta unhashed. */
+const CONTACT_AND_AUTH_KEYS = new Set([
+  "phone_number",
+  "phone",
+  "email",
+  "token",
+  "access_token",
+  "id_token",
+  "password",
+]);
+
+export function withoutContactDetails(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (CONTACT_AND_AUTH_KEYS.has(key.toLowerCase())) continue;
+    clean[key] =
+      value !== null && typeof value === "object" && !Array.isArray(value)
+        ? withoutContactDetails(value as Record<string, unknown>)
+        : value;
+  }
+  return clean;
+}
+
 /** Route a custom event to the org-specific pixel only (not all inited pixels). */
 export function sendMetaPixelCustomEvent(
   organisationId: string,
@@ -53,10 +78,16 @@ export function sendMetaPixelCustomEvent(
   if (typeof fbq !== "function") return;
 
   const pixelId = getMetaPixelIdForOrganisation(organisationId);
+  const metaPayload = withoutContactDetails(payload);
   try {
-    fbq("trackSingleCustom", pixelId, eventName, payload);
-    console.log("Meta pixel event sent", pixelId, eventName, payload);
+    fbq("trackSingleCustom", pixelId, eventName, metaPayload);
+    console.log("Meta pixel event sent", pixelId, eventName, metaPayload);
   } catch {
-    console.error("Failed to send Meta pixel event", pixelId, eventName, payload);
+    console.error(
+      "Failed to send Meta pixel event",
+      pixelId,
+      eventName,
+      metaPayload,
+    );
   }
 }

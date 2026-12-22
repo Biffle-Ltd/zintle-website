@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import appLogo from "../assets/inline/zintle-app-logo-360.webp?inline";
 import { storeFacebookClickAttribution } from "../utils/fbAttribution";
 import { getOrganisationIdFromSearch } from "../utils/organisationIdFromUrl";
 
@@ -66,7 +67,7 @@ const FBRedirect: React.FC = () => {
       </style>
 
       <img
-        src="/zintle_app_logo.png"
+        src={appLogo}
         alt="Zintle"
         style={{
           width: "120px",

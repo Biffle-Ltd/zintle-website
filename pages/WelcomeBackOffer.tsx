@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { resolvePageAuthToken } from "../utils/authStorage";
+import { setPrivateToken } from "../utils/privateQuery";
 import {
   DEFAULT_ORGANISATION_ID,
   getOrganisationIdFromSearch,
@@ -305,7 +306,7 @@ export function WelcomeBackOffer({
 
   const handleGoToCoinStore = useCallback(() => {
     const q = new URLSearchParams();
-    if (token) q.set("id", token);
+    if (token) setPrivateToken(orgId, token);
     if (orgId && orgId !== DEFAULT_ORGANISATION_ID) {
       q.set("organisation_id", orgId);
     }

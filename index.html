@@ -66,6 +66,10 @@
     </script>
     <script>
       (function (w, d, s, l, i) {
+        /* This SDK also sends the text of whatever the user taps. The coin
+           store, coin history, payment result and welcome-back offer have no
+           ShareChat events. */
+        if (w.__ZNW_BOOT && w.__ZNW_BOOT.noShareChat) return;
         w["scSdkId"] = i;
         w[l] = w[l] || [];
         w.scq = function (eventName, eventType, p) {

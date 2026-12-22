@@ -14,7 +14,7 @@
       "source": "/child-safety-standards",
       "destination": "/child-safety-standards/index.html"
     },
-    { "source": "/((?!\\.well-known/).*)", "destination": "/" }
+    { "source": "/((?!\\.well-known/).*)", "destination": "/app-shell.html" }
   ],
   "headers": [
     {
@@ -32,6 +32,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(coin-store|icons)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
         }
       ]
     },

@@ -9,6 +9,7 @@ import { getLoginPhoneForOrganisation } from "./loginContactStorage";
 import { sendUserCenterAnalyticsEvent } from "./coinAnalyticsApi";
 import { getOrganisationIdFromSearch } from "./organisationIdFromUrl";
 import { headerSafeToken } from "./headerSafeToken";
+import { readQueryWithPrivate } from "./privateQuery";
 import type { ShareChatClick } from "./shareChatPixel";
 import { isWhaleLoginPath, readWebCallLoginOption } from "./webCampaign";
 
@@ -110,8 +111,10 @@ export function parseCampaignPixelContext(
     plan_id?: number | null;
   },
 ): ParsedCampaignPixelContext {
-  const params = new URLSearchParams(
-    search.startsWith("?") ? search.slice(1) : search,
+  const params = readQueryWithPrivate(
+    search,
+    pathname,
+    overrides?.organisationId?.trim() || undefined,
   );
 
   const tokenFromUrl = params.get("id");

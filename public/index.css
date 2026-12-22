@@ -783,7 +783,13 @@ h1.znw-hero-title {
 }
 
 /* Hero phone */
-.znw-phone-stage { position: relative; display: flex; justify-content: center; align-items: center; }
+.znw-phone-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 14px 0;
+}
 .znw-hero-shot {
   display: block;
   width: auto;
@@ -792,6 +798,14 @@ h1.znw-hero-title {
   max-height: min(760px, 74vh);
   object-fit: contain;
   filter: drop-shadow(0 28px 48px rgba(0,0,0,.42));
+  animation: znwHeroFloat 5.6s ease-in-out infinite;
+}
+@keyframes znwHeroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .znw-hero-shot { animation: none; }
 }
 
 /* Trust strip */

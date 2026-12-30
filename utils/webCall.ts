@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { resolvePageAuthToken, setJwtForOrganisation } from "./authStorage";
 import { headerSafeToken } from "./headerSafeToken";
 import { HOST } from "./host";
@@ -39,7 +40,7 @@ function authHeaders(organisationId: string, authToken: string) {
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    "X-Organisation-ID": organisationId,
+    ...appHeaders(organisationId),
   };
 }
 

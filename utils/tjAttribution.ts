@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { headerSafeToken } from "./headerSafeToken";
 import { HOST } from "./host";
 import {
@@ -162,7 +163,7 @@ async function storeTjClick(
     keepalive: true,
     headers: {
       "Content-Type": "application/json",
-      "X-Organisation-ID": organisationId,
+      ...appHeaders(organisationId),
     },
     body: JSON.stringify({ aclid: clickId }),
   });
@@ -238,7 +239,7 @@ async function linkCampaignTjAttributionOnce(params: {
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
-      "X-Organisation-ID": organisationId,
+      ...appHeaders(organisationId),
     },
     body: JSON.stringify({ aclid }),
   });

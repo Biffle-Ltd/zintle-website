@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { headerSafeToken } from "./headerSafeToken.ts";
 
 /** One row from get-wallet-transaction-history, with bonus coins folded in. */
@@ -236,7 +237,7 @@ export async function fetchWalletTransactionPage(
   const response = await fetch(url.toString(), {
     headers: {
       Authorization: `Bearer ${token}`,
-      "X-Organisation-ID": opts.organisationId,
+      ...appHeaders(opts.organisationId),
     },
     signal: opts.signal,
   });

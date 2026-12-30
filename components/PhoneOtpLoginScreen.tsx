@@ -1,3 +1,4 @@
+import { appHeaders } from "../utils/appIdFromUrl";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { campaignCtaGradientStyle } from "./CampaignCta";
@@ -257,7 +258,7 @@ export function PhoneOtpLoginScreen({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Organisation-ID": organisationId,
+          ...appHeaders(organisationId),
         },
         body: JSON.stringify({
           country_code: COUNTRY_CODE,
@@ -290,7 +291,7 @@ export function PhoneOtpLoginScreen({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Organisation-ID": organisationId,
+            ...appHeaders(organisationId),
           },
           body: JSON.stringify({
             provider: "phone",
@@ -358,7 +359,7 @@ export function PhoneOtpLoginScreen({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Organisation-ID": organisationId,
+            ...appHeaders(organisationId),
           },
           body: JSON.stringify({
             provider: "google",

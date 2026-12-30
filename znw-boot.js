@@ -9,6 +9,7 @@
  * Keep JWT storage keys in sync with utils/authStorage.ts.
  * Keep the private query keys, storage key and record in sync with
  *   utils/privateQuery.ts.
+ * Keep the app id rules and storage key in sync with utils/appIdFromUrl.ts.
  * Keep /coins prefetch URLs in sync with coinPacksApi, userProfileApi,
  *   subscriptionPlansApi, and fetchWalletBalance.
  */
@@ -141,6 +142,30 @@
     return record ? record.values : {};
   }
 
+  /* Biffle and Cheebo share an organisation. Returns "cheebo" on Cheebo pages,
+     else "". A new visit that names no app must not pick up an earlier one. */
+  var APP_ID_STORAGE_KEY = "znw_app_id";
+
+  function secondaryAppId(params, org, sameVisit) {
+    var known =
+      org === "BIFFLE1234" ? ["biffle", "cheebo"] : ["zintle"];
+    var app = (params.get("app_id") || "").trim().toLowerCase();
+    if (known.indexOf(app) === -1) app = "";
+    try {
+      if (app) {
+        window.sessionStorage.setItem(APP_ID_STORAGE_KEY, app);
+      } else if (sameVisit || isReloadOrHistoryVisit()) {
+        app = window.sessionStorage.getItem(APP_ID_STORAGE_KEY) || "";
+        if (known.indexOf(app) === -1) app = "";
+      } else {
+        window.sessionStorage.removeItem(APP_ID_STORAGE_KEY);
+      }
+    } catch (e) {
+      /* storage blocked: only the URL names the app */
+    }
+    return app === "cheebo" ? app : "";
+  }
+
   function detectBoot() {
     var path = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
     var coins = path === "/coins";
@@ -158,6 +183,7 @@
     /* A payment gateway sends the user back here, so it is not a new visit. */
     var paymentReturn = path === "/payment-status";
     var privateValues = takePrivateQuery(params, org, paymentReturn);
+    var app = secondaryAppId(params, org, paymentReturn);
     var token = headerSafeToken(privateValues.id) || jwtFromStorage(org);
     var boot = {
       coins: coins,
@@ -180,6 +206,7 @@
       token: token,
       params: params,
       org: org,
+      app: app,
     };
   }
 
@@ -232,6 +259,14 @@
     var token = ctx.token;
     var params = ctx.params;
     var org = ctx.org;
+
+    /* Keep in sync with appHeaders in utils/appIdFromUrl.ts. */
+    function withAppHeaders(headers) {
+      headers["X-Organisation-ID"] = org;
+      if (ctx.app) headers["X-App-ID"] = ctx.app;
+      return headers;
+    }
+
     injectBootCss();
     document.documentElement.classList.add(
       boot.webview ? "znw-webview" : "znw-marketing",
@@ -291,10 +326,9 @@
             promise: fetch(
               HOST + "/api/v1/user_center/details/get-wallet-balance/",
               {
-                headers: {
+                headers: withAppHeaders({
                   Authorization: "Bearer " + token,
-                  "X-Organisation-ID": org,
-                },
+                }),
               },
             ),
           };
@@ -343,7 +377,7 @@
 
     if (boot.coins) {
       try {
-        var packHeaders = { "X-Organisation-ID": org };
+        var packHeaders = withAppHeaders({});
         if (token) packHeaders.Authorization = "Bearer " + token;
         window.__ZNW_COIN_PACKS = {
           organisationId: org,
@@ -367,11 +401,10 @@
       }
 
       if (token && isMemberKnown !== true) {
-        var authJsonHeaders = {
+        var authJsonHeaders = withAppHeaders({
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
-          "X-Organisation-ID": org,
-        };
+        });
         if (isMemberKnown == null) {
           try {
             window.__ZNW_USER_DETAILS = {
@@ -416,11 +449,10 @@
             HOST + "/api/v1/creator_center/details/get-welcome-back-offer/",
             {
               method: "GET",
-              headers: {
+              headers: withAppHeaders({
                 "Content-Type": "application/json",
                 Authorization: "Bearer " + token,
-                "X-Organisation-ID": org,
-              },
+              }),
             },
           ),
         };
@@ -447,11 +479,10 @@
               "/details/",
             {
               method: "GET",
-              headers: {
+              headers: withAppHeaders({
                 "Content-Type": "application/json",
                 Authorization: "Bearer " + token,
-                "X-Organisation-ID": org,
-              },
+              }),
             },
           ),
         };

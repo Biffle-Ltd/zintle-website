@@ -46,6 +46,7 @@ function visit(
   const session = opts.session ?? new MemoryStorage();
   const local = opts.local ?? new MemoryStorage();
   const requests: Array<{ url: string; auth?: string }> = [];
+  const appIds: Array<string | undefined> = [];
   const element = () => ({ setAttribute() {}, style: {} });
   const window: Record<string, unknown> = {
     location,
@@ -77,16 +78,17 @@ function visit(
     },
     fetch: (
       requestUrl: string,
-      init?: { headers?: { Authorization?: string } },
+      init?: { headers?: { Authorization?: string; "X-App-ID"?: string } },
     ) => {
       requests.push({ url: requestUrl, auth: init?.headers?.Authorization });
+      appIds.push(init?.headers?.["X-App-ID"]);
       return Promise.resolve();
     },
   });
   globals.window = window;
   globals.sessionStorage = session;
   globals.localStorage = local;
-  return { location, session, local, requests, window };
+  return { location, session, local, requests, appIds, window };
 }
 
 const USER = encodeURIComponent(
@@ -238,5 +240,41 @@ describe("private query params", () => {
       BOOT.includes(`PRIVATE_KEYS = ${JSON.stringify(PRIVATE_QUERY_KEYS).replaceAll(",", ", ")}`),
     );
     assert.ok(BOOT.includes(`"${PRIVATE_QUERY_STORAGE_KEY}"`));
+  });
+});
+
+describe("app id in the boot requests", () => {
+  afterEach(() => {
+    delete globals.window;
+    delete globals.sessionStorage;
+    delete globals.localStorage;
+  });
+
+  const each = (visited: { appIds: Array<string | undefined> }) => {
+    assert.ok(visited.appIds.length > 0);
+    return [...new Set(visited.appIds)];
+  };
+
+  it("names Cheebo on every prefetch, and nothing for Biffle or Zintle", () => {
+    const org = "id=T&organisation_id=BIFFLE1234";
+    for (const page of ["/coins?", "/welcome-back-offer?", "/subscriptions?plan_id=5&"]) {
+      assert.deepEqual(each(visit(`${page}${org}&app_id=cheebo`)), ["cheebo"]);
+      assert.deepEqual(each(visit(`${page}${org}&app_id=biffle`)), [undefined]);
+      assert.deepEqual(each(visit(`${page}${org}`)), [undefined]);
+    }
+    assert.deepEqual(
+      each(visit("/coins?id=T&organisation_id=ZINTEL1234&app_id=cheebo")),
+      [undefined],
+    );
+  });
+
+  it("keeps Cheebo on the payment return and on reload, not on a new visit", () => {
+    const { session } = visit("/coins?id=T&organisation_id=BIFFLE1234&app_id=cheebo");
+    visit("/payment-status?order_id=1&organisation_id=BIFFLE1234", { session });
+    assert.equal(session.getItem("znw_app_id"), "cheebo");
+    const plain = "/coins?id=T&organisation_id=BIFFLE1234";
+    assert.deepEqual(each(visit(plain, { session, type: "reload" })), ["cheebo"]);
+    assert.deepEqual(each(visit(plain, { session })), [undefined]);
+    assert.equal(session.getItem("znw_app_id"), null);
   });
 });

@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { campaignFreePlanInfoSearch } from "./campaignFreePlanQuery";
 import { HOST } from "./host";
 import { headerSafeToken } from "./headerSafeToken";
@@ -123,7 +124,7 @@ export async function fetchCampaignActiveFreePlan(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       signal,
     },

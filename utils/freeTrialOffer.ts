@@ -428,7 +428,10 @@ export function visibleFreeTrialCard(options: {
   showInCoinstore: boolean;
   showInQuickCoinstore: boolean;
   offer: FreeTrialOffer;
+  /** URL `skip_trial=1` hides the card even when the API offer is eligible. */
+  skipTrial?: boolean;
 }): VisibleFreeTrial | null {
+  if (options.skipTrial) return null;
   if (options.isMember) return null;
   const enabled = options.quickRecharge
     ? options.showInQuickCoinstore
@@ -523,20 +526,25 @@ export function resolveCoinStoreTrialSurface(options: {
    * an open trial checkout stays on screen and is disabled instead.
    */
   holdPlanId?: number | null;
+  /** URL `skip_trial=1`. Highest priority: hide the trial on every surface. */
+  skipTrial?: boolean;
 }): {
   featuredWeeklyPlan: SubscriptionPlan | null;
   basicWeeklyPlan: SubscriptionPlan | null;
   subscriptionPlanIds: number[];
   freeTrial: VisibleFreeTrial | null;
 } {
+  const skipTrial = options.skipTrial === true;
   const freeTrial = visibleFreeTrialCard({
     isMember: options.isMember,
     quickRecharge: options.quickRecharge,
     showInCoinstore: options.plans.showInCoinstore,
     showInQuickCoinstore: options.plans.showInQuickCoinstore,
     offer: options.plans.freeTrialOffer,
+    skipTrial,
   });
   const held =
+    !skipTrial &&
     options.holdPlanId != null &&
     options.plans.freeTrialOffer.eligible &&
     options.plans.freeTrialOffer.planId === options.holdPlanId
@@ -547,9 +555,20 @@ export function resolveCoinStoreTrialSurface(options: {
     options.plans.basicWeeklyPlan,
     freeTrial?.planId ?? held,
   );
+  const trialId = options.plans.freeTrialOffer.planId;
+  const weeklyIds = new Set(
+    [weekly.featuredWeeklyPlan?.id, weekly.basicWeeklyPlan?.id].filter(
+      (id): id is number => typeof id === "number",
+    ),
+  );
   return {
     ...weekly,
-    subscriptionPlanIds: options.plans.subscriptionPlanIds,
+    subscriptionPlanIds:
+      skipTrial && trialId != null
+        ? options.plans.subscriptionPlanIds.filter(
+            (id) => id !== trialId || weeklyIds.has(id),
+          )
+        : options.plans.subscriptionPlanIds,
     freeTrial: held ? null : freeTrial,
   };
 }

@@ -101,6 +101,64 @@ describe("trial surface", () => {
     assert.equal(resolved.featuredWeeklyPlan?.price, 49);
   });
 
+  it("hides the trial when skipTrial is true even if the offer is eligible", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      skipTrial: true,
+      plans: plans(),
+    });
+    assert.equal(resolved.freeTrial, null);
+    assert.equal(resolved.featuredWeeklyPlan?.id, 8);
+    assert.equal(resolved.featuredWeeklyPlan?.price, 49);
+    assert.deepEqual(resolved.subscriptionPlanIds, [8]);
+  });
+
+  it("drops a trial-only mandate id when skipTrial is true", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      skipTrial: true,
+      plans: plans({
+        featuredWeeklyPlan: { ...weekly, id: 4, price: 99 },
+        subscriptionPlanIds: [4, 8],
+        freeTrialOffer: parseFreeTrialOffer({ ...apiOffer, plan_id: 8 }),
+      }),
+    });
+    assert.equal(resolved.freeTrial, null);
+    assert.equal(resolved.featuredWeeklyPlan?.id, 4);
+    assert.deepEqual(resolved.subscriptionPlanIds, [4]);
+  });
+
+  it("keeps the current trial flow when skipTrial is false or absent", () => {
+    const absent = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      plans: plans(),
+    });
+    assert.equal(absent.freeTrial?.planId, 8);
+
+    const explicitFalse = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: false,
+      skipTrial: false,
+      plans: plans(),
+    });
+    assert.equal(explicitFalse.freeTrial?.planId, 8);
+    assert.equal(explicitFalse.featuredWeeklyPlan, null);
+  });
+
+  it("hides the quick-recharge trial when skipTrial is true", () => {
+    const resolved = resolveCoinStoreTrialSurface({
+      isMember: false,
+      quickRecharge: true,
+      skipTrial: true,
+      plans: plans({ showInCoinstore: false, showInQuickCoinstore: true }),
+    });
+    assert.equal(resolved.freeTrial, null);
+    assert.equal(resolved.featuredWeeklyPlan?.id, 8);
+  });
+
   it("hides the card for members and after the offer is ineligible", () => {
     const member = resolveCoinStoreTrialSurface({
       isMember: true,

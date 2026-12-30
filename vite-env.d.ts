@@ -83,7 +83,11 @@ interface Window {
     bootHead: () => void;
     bootPaint: () => void;
     ensureFontAwesome?: () => void;
-    coinsSkeletonHtml: (opts?: { biffle?: boolean; qr?: boolean }) => string;
+    coinsSkeletonHtml: (opts?: {
+      biffle?: boolean;
+      cheebo?: boolean;
+      qr?: boolean;
+    }) => string;
     welcomeSkeletonHtml: () => string;
     subscriptionsSkeletonHtml: (opts?: {
       showPaymentMethods?: boolean;
@@ -93,6 +97,7 @@ interface Window {
   __ZNW_BOOT?: {
     coins: boolean;
     biffle: boolean;
+    cheebo: boolean;
     qr: boolean;
     welcome: boolean;
     subscriptions: boolean;

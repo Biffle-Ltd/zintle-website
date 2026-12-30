@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { appHeaders, resolveAppId } from "./appIdFromUrl.ts";
+import { appHeaders, isCheeboApp, resolveAppId } from "./appIdFromUrl.ts";
 import { apiCacheStorageKey } from "./webviewApiCache.ts";
 
 describe("resolveAppId", () => {
@@ -45,6 +45,16 @@ describe("resolveAppId", () => {
     assert.equal(resolveAppId("ZINTEL1234", "?app_id=cheebo"), "zintle");
     resolveAppId("BIFFLE1234", "?app_id=cheebo");
     assert.equal(resolveAppId("ZINTEL1234", ""), "zintle");
+  });
+
+  it("shows the Cheebo store design to Cheebo only", () => {
+    assert.equal(isCheeboApp("BIFFLE1234"), false);
+    assert.equal(isCheeboApp("ZINTEL1234"), false);
+    resolveAppId("BIFFLE1234", "?app_id=cheebo");
+    assert.equal(isCheeboApp("BIFFLE1234"), true);
+    assert.equal(isCheeboApp("ZINTEL1234"), false);
+    resolveAppId("BIFFLE1234", "?app_id=biffle");
+    assert.equal(isCheeboApp("BIFFLE1234"), false);
   });
 
   it("keeps Cheebo until the page reloads when storage is blocked", () => {

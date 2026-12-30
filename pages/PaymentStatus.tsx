@@ -1,4 +1,4 @@
-import { appHeaders } from "../utils/appIdFromUrl";
+import { appHeaders, isCheeboApp } from "../utils/appIdFromUrl";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { PaymentStatusPopup } from "../components/PaymentStatusPopup";
@@ -128,20 +128,31 @@ export const PaymentStatus = () => {
     };
   }, [orderUuid, organisationId, location.search]);
 
+  const cheebo = isCheeboApp(organisationId);
   const handleClose = () => {
     navigate(coinStorePathAfterPayment(organisationId));
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg flex flex-col items-center justify-center p-6">
+    <div
+      className={`min-h-screen flex flex-col items-center justify-center p-6 ${
+        cheebo ? "bg-cheebo-cream font-jakarta" : "bg-brand-bg"
+      }`}
+    >
       {loading && (
-        <div className="text-brand-muted text-sm flex items-center gap-2">
+        <div
+          className={`text-sm flex items-center gap-2 ${cheebo ? "text-cheebo-muted" : "text-brand-muted"}`}
+        >
           <i className="fa-solid fa-spinner fa-spin" aria-hidden />
           Checking payment…
         </div>
       )}
       {!loading && status && (
-        <PaymentStatusPopup status={status} onClose={handleClose} />
+        <PaymentStatusPopup
+          status={status}
+          onClose={handleClose}
+          cheebo={cheebo}
+        />
       )}
     </div>
   );

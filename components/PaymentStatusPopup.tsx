@@ -13,11 +13,14 @@ export const PaymentStatusPopup = ({
   status,
   onClose,
   presentation = "dialog",
+  cheebo = false,
 }: {
   status: string;
   onClose: () => void;
   /** Zintle recharge success and failure slide up from the bottom. */
   presentation?: "dialog" | "sheet";
+  /** Light dialog in the Cheebo app's colors and font. */
+  cheebo?: boolean;
 }) => {
   const getStatusConfig = () => {
     switch (status) {
@@ -166,10 +169,20 @@ export const PaymentStatusPopup = ({
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-brand-surface w-full max-w-md rounded-3xl border border-white/10 shadow-2xl overflow-hidden relative animate-fade-in">
+      <div
+        className={`w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden relative animate-fade-in ${
+          cheebo
+            ? "border-cheebo-lav bg-white font-jakarta"
+            : "border-white/10 bg-brand-surface"
+        }`}
+      >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white hover:text-red-400 transition-all z-10"
+          className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center transition-all z-10 ${
+            cheebo
+              ? "bg-cheebo-lav text-cheebo-purple"
+              : "bg-white/10 text-white hover:bg-white/20 hover:text-red-400"
+          }`}
           aria-label="Close"
         >
           <CloseIcon className="h-3.5 w-3.5" />
@@ -181,13 +194,23 @@ export const PaymentStatusPopup = ({
           >
             {config.icon}
           </div>
-          <h3 className="text-2xl font-bold text-white mb-3">{config.title}</h3>
-          <p className="text-brand-muted mb-6 text-sm leading-relaxed">
+          <h3
+            className={`text-2xl font-bold mb-3 ${cheebo ? "text-cheebo-ink" : "text-white"}`}
+          >
+            {config.title}
+          </h3>
+          <p
+            className={`mb-6 text-sm leading-relaxed ${cheebo ? "text-cheebo-muted" : "text-brand-muted"}`}
+          >
             {config.message}
           </p>
           <button
             onClick={onClose}
-            className={`${config.buttonColor} text-white font-bold py-3 px-8 rounded-xl transition-all shadow-lg`}
+            className={`text-white font-bold transition-all ${
+              cheebo
+                ? "h-12 w-full rounded-full bg-cheebo-purple"
+                : `rounded-xl px-8 py-3 shadow-lg ${config.buttonColor}`
+            }`}
           >
             OK
           </button>

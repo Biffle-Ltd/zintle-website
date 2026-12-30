@@ -1,16 +1,12 @@
 import React from "react";
 import {
-  BIFFLE_BANNER_COIN_LEFT_SRC,
-  BIFFLE_BANNER_COIN_RIGHT_SRC,
-} from "../utils/coinStoreAssets";
-import {
   catalogPriceDisplay,
   formatCatalogNumber,
   formatDiscountBadge,
 } from "../utils/coinStoreOffer";
-import { BiffleCoinIcon } from "./BiffleCoinIcon";
 import { useDayCountdown, type CoinStorePack } from "./CoinStoreMobile";
 import { PressableCard } from "./PressableCard";
+import { useStoreTheme, type StorePackTone } from "./storeTheme";
 import {
   storeCardKey,
   type StoreCardSurface,
@@ -20,8 +16,6 @@ import {
   sameProductId,
   type StoreIntroCard,
 } from "../utils/freeTrialOffer";
-
-export type BifflePackTone = "weekly" | "exclusive" | "top";
 
 export function formatBiffleRupee(amount: number): string {
   const n = Number(amount);
@@ -52,24 +46,9 @@ export function formatBiffleBalance(balance: number): string {
   return n.toLocaleString("en-IN");
 }
 
-const ROW_BG: Record<BifflePackTone, string> = {
-  weekly: "bg-[#E7F6EC]",
-  exclusive: "bg-[#FFF6F1]",
-  top: "bg-[#F4F1EC]",
-};
-
-const PILL: Record<BifflePackTone, string> = {
-  weekly: "bg-[#22C55E] text-white",
-  exclusive: "bg-[#4C1D6B] text-white",
-  top: "bg-[#E6E1D8] text-[#3F3A34]",
-};
-
 export function BiffleSectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-[16px] font-semibold leading-5 text-[#1F2937]">
-      {children}
-    </h2>
-  );
+  const theme = useStoreTheme();
+  return <h2 className={theme.sectionTitle}>{children}</h2>;
 }
 
 export function BiffleBalanceLabel({
@@ -80,16 +59,17 @@ export function BiffleBalanceLabel({
   /** Compact sits in the quick recharge header. Large is the coin store header. */
   size?: "compact" | "large";
 }) {
+  const theme = useStoreTheme();
   const large = size === "large";
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#D1D5DB] ${
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border ${theme.balance} ${
         large ? "gap-2 py-1.5 pl-1.5 pr-4" : "gap-1 py-1 pl-1 pr-2.5"
       }`}
     >
-      <BiffleCoinIcon className={large ? "h-9 w-9 shrink-0" : "h-6 w-6 shrink-0"} />
+      <theme.CoinIcon className={large ? "h-9 w-9 shrink-0" : "h-6 w-6 shrink-0"} />
       <span
-        className={`font-semibold tabular-nums leading-none text-[#1F2937] ${
+        className={`tabular-nums leading-none ${theme.balanceText} ${
           large ? "text-[28px]" : "text-[16px]"
         }`}
       >
@@ -121,6 +101,7 @@ export function HighlightedCoinBanner({
   busyLabel?: string | null;
   onBuy: () => void;
 }) {
+  const theme = useStoreTheme();
   const clock = useDayCountdown();
   const price = catalogPriceDisplay(pack);
   const badge =
@@ -133,28 +114,14 @@ export function HighlightedCoinBanner({
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className="relative flex min-h-[112px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[linear-gradient(168.54deg,#CB03D7_29.75%,#FF9137_80.259%)] px-14 py-2.5 font-figtree text-white"
+      busyOverlay={theme.busyOverlay}
+      className={`relative flex min-h-[112px] w-full shrink-0 items-center justify-center overflow-hidden py-2.5 text-white ${theme.banner}`}
     >
-      <img
-        src={BIFFLE_BANNER_COIN_LEFT_SRC}
-        alt=""
-        width={98}
-        height={100}
-        draggable={false}
-        className="pointer-events-none absolute -bottom-1 -left-8 h-[108px] w-auto max-w-none"
-      />
-      <img
-        src={BIFFLE_BANNER_COIN_RIGHT_SRC}
-        alt=""
-        width={104}
-        height={100}
-        draggable={false}
-        className="pointer-events-none absolute -bottom-1 -right-8 h-[108px] w-auto max-w-none"
-      />
+      <theme.BannerCoins />
       <span className="relative z-[1] flex w-full min-w-0 max-w-full flex-col items-center gap-1 text-center">
         <span className="flex max-w-full flex-nowrap items-center justify-center gap-1.5 text-[15px] font-semibold leading-none tracking-wide">
           {badge ? (
-            <span className="whitespace-nowrap text-[#FFE08A]">
+            <span className={`whitespace-nowrap ${theme.bannerDiscount}`}>
               {badge} off
             </span>
           ) : null}
@@ -170,11 +137,13 @@ export function HighlightedCoinBanner({
         </span>
         <span className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[18px] font-semibold leading-none">
           <span className="inline-flex items-center gap-1">
-            <BiffleCoinIcon className="h-6 w-6 shrink-0" />
+            <theme.CoinIcon className="h-6 w-6 shrink-0" />
             <span className="font-extrabold">{formatBiffleCoins(pack.coins)}</span>
             {" Coins for"}
           </span>
-          <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full bg-white px-2.5 py-1 text-[22px] font-extrabold leading-none text-[#9D174D] shadow-[0_4px_12px_rgba(80,0,40,0.18)]">
+          <span
+            className={`inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full px-2.5 py-1 text-[22px] font-extrabold leading-none ${theme.bannerPrice}`}
+          >
             <span className="whitespace-nowrap">
               {formatBiffleAmount(price.main, price.symbol)}
               {weekly ? " only" : ""}
@@ -187,7 +156,9 @@ export function HighlightedCoinBanner({
             ) : null}
           </span>
         </span>
-        <span className="inline-flex items-center rounded-full bg-[#1A1208]/55 px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white">
+        <span
+          className={`inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold leading-none tracking-wide text-white ${theme.bannerTimer}`}
+        >
           {clock.hours} H : {clock.minutes} M
         </span>
       </span>
@@ -207,12 +178,13 @@ export function BiffleStorePackRow({
     CoinStorePack,
     "coins" | "price" | "discountedPrice" | "discountPercentage" | "currencySymbol"
   >;
-  tone: BifflePackTone;
+  tone: StorePackTone;
   disabled: boolean;
   busyLabel?: string | null;
   highlighted?: boolean;
   onBuy: () => void;
 }) {
+  const theme = useStoreTheme();
   const price = catalogPriceDisplay(pack);
   const discountBadge =
     price.percent != null ? formatDiscountBadge(price.percent) : null;
@@ -221,22 +193,27 @@ export function BiffleStorePackRow({
       onClick={onBuy}
       disabled={disabled}
       busyLabel={busyLabel}
-      className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${ROW_BG[tone]}${highlighted ? " ring-2 ring-[#7C3AED]" : ""}`}
+      busyOverlay={theme.busyOverlay}
+      className={`flex min-h-16 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left ${theme.row[tone]}${highlighted ? ` ${theme.rowHighlight}` : ""}`}
     >
-      <span className="flex shrink-0 items-center gap-2 text-[20px] font-bold leading-none text-[#1F2937]">
+      <span
+        className={`flex shrink-0 items-center gap-2 text-[20px] font-bold leading-none ${theme.rowText}`}
+      >
         {highlighted ? <span className="sr-only">Highlighted plan. </span> : null}
-        <BiffleCoinIcon className="h-7 w-7 shrink-0" />
+        <theme.CoinIcon className="h-7 w-7 shrink-0" />
         <span>{formatBiffleCoins(pack.coins)}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
         {discountBadge ? (
-          <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full bg-[#FEE2E2] px-1.5 text-[11px] font-semibold tabular-nums leading-none text-[#B91C1C]">
+          <span
+            className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-[11px] font-semibold tabular-nums leading-none ${theme.rowDiscount}`}
+          >
             {discountBadge}
             <span className="sr-only"> off</span>
           </span>
         ) : null}
         <span
-          className={`inline-flex min-h-8 min-w-[4.5rem] max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full px-3.5 py-1 text-[14px] font-semibold tabular-nums ${PILL[tone]}`}
+          className={`inline-flex min-h-8 min-w-[4.5rem] max-w-full flex-wrap items-center justify-center gap-x-1.5 rounded-full px-3.5 py-1 text-[14px] font-semibold tabular-nums ${theme.pill[tone]}`}
         >
           <span className="whitespace-nowrap">{formatBiffleAmount(price.main, price.symbol)}</span>
           {price.struck != null ? (

@@ -7,6 +7,7 @@ import {
   HighlightedCoinBanner,
   biffleIntroVisible,
 } from "./BiffleStoreRows";
+import { useStoreTheme } from "./storeTheme";
 import {
   type CoinStorePack,
   type SubscriptionPlan,
@@ -70,6 +71,7 @@ export const CoinStoreMobileBiffle = ({
   onBack,
   pendingPurchase = null,
 }: CoinStoreMobileBiffleProps) => {
+  const theme = useStoreTheme();
   const listedWeeklies = useMemo(
     () =>
       highlightedPlanFirst(
@@ -199,14 +201,16 @@ export const CoinStoreMobileBiffle = ({
     offers.top.length > 0;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white md:hidden">
+    <div
+      className={`flex h-dvh flex-col overflow-hidden md:hidden ${theme.page}`}
+    >
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {onBack ? (
           <button
             type="button"
             onClick={onBack}
             disabled={paymentInProgress}
-            className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center text-[#1F2937] disabled:opacity-40"
+            className={`mb-1 flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-40 ${theme.rowText}`}
             aria-label="Back to quick recharge"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
@@ -232,7 +236,7 @@ export const CoinStoreMobileBiffle = ({
         ) : null}
         <div className="flex shrink-0 flex-col gap-6">
         {!hasRows && (
-          <p className="px-2 py-10 text-center text-sm text-[#6B7280]">
+          <p className={`px-2 py-10 text-center text-sm ${theme.mutedText}`}>
             There are no coin packs available right now. Please try again later.
           </p>
         )}

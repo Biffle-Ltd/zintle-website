@@ -25,9 +25,9 @@ declare global {
 let cheeboPixelInited = false;
 
 /**
- * Pixel of the app that opened the page. index.html inits Biffle's and Zintle's.
- * Cheebo's is inited here, on Cheebo pages only, so Meta's automatic click
- * events from the other apps never reach it.
+ * Pixel of the app that opened the page. index.html inits Biffle's and Zintle's,
+ * except on Cheebo pages. Cheebo's is inited here, on Cheebo pages only. That
+ * way Meta's automatic click events never reach another app's pixel.
  */
 function pixelIdForPage(
   fbq: (...args: unknown[]) => void,
@@ -43,16 +43,18 @@ function pixelIdForPage(
 
 /** Route PageView to the app's pixel only. */
 export function sendMetaPixelPageView(organisationId: string): void {
+  const params = { app_id: currentAppId(organisationId) };
   enqueueGoogleAnalyticsEvent({
     organisationId,
     eventName: "PageView",
+    params,
   });
 
   const fbq = typeof window !== "undefined" ? window.fbq : undefined;
   if (typeof fbq !== "function") return;
 
   try {
-    fbq("trackSingle", pixelIdForPage(fbq, organisationId), "PageView");
+    fbq("trackSingle", pixelIdForPage(fbq, organisationId), "PageView", params);
   } catch {
     console.error("Failed to send Meta PageView", organisationId);
   }
@@ -87,8 +89,9 @@ export function withoutContactDetails(
 export function sendMetaPixelCustomEvent(
   organisationId: string,
   eventName: string,
-  payload: Record<string, unknown>,
+  eventParams: Record<string, unknown>,
 ): void {
+  const payload = { app_id: currentAppId(organisationId), ...eventParams };
   enqueueGoogleAnalyticsEvent({
     organisationId,
     eventName,

@@ -29,7 +29,7 @@
     </script>
     <script>
       (function () {
-        var webview = !!(window.__ZNW_BOOT && window.__ZNW_BOOT.webview);
+        var boot = window.__ZNW_BOOT || {};
         function injectPixel() {
           if (window.fbq) return;
           !(function (f, b, e, v, n, t, s) {
@@ -55,10 +55,13 @@
             "script",
             "https://connect.facebook.net/en_US/fbevents.js",
           );
+          /* A started pixel also sends click events of its own. Cheebo has its
+             own pixel, started in utils/metaPixel.ts. */
+          if (boot.cheebo) return;
           fbq("init", "1223829379897212");
           fbq("init", "661930529945825");
         }
-        if (!webview) injectPixel();
+        if (!boot.webview) injectPixel();
         else if ("requestIdleCallback" in window)
           requestIdleCallback(injectPixel, { timeout: 2500 });
         else setTimeout(injectPixel, 1800);
@@ -68,7 +71,8 @@
       (function (w, d, s, l, i) {
         /* This SDK also sends the text of whatever the user taps. The coin
            store, coin history, payment result and welcome-back offer have no
-           ShareChat events. */
+           ShareChat events. The account is Biffle's and Zintle's, so Cheebo
+           pages skip it too. */
         if (w.__ZNW_BOOT && w.__ZNW_BOOT.noShareChat) return;
         w["scSdkId"] = i;
         w[l] = w[l] || [];

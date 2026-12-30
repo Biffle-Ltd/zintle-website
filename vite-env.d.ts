@@ -20,6 +20,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_ZINTLE_MEASUREMENT_ID?: string;
   /** Google Ads tag. Events are also sent here. Absent means Ads is skipped. */
   readonly VITE_GOOGLE_ADS_ID?: string;
+  /** Cheebo's own Ads tag. Absent means its events are not sent to Ads. */
+  readonly VITE_GOOGLE_ADS_ID_CHEEBO?: string;
 }
 
 interface ImportMeta {

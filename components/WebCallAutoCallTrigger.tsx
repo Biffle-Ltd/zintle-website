@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { isCheeboApp } from "../utils/appIdFromUrl";
+import { BIFFLE_ORGANISATION_ID } from "../utils/organisationIdFromUrl";
 
 const ACCEPT_GREEN = "#16A34A";
 const DECLINE_RED = "#FF3B30";
@@ -23,37 +25,51 @@ export function WebCallAutoCallTrigger({
     setPhotoFailed(false);
   }, [photoUrl]);
   const showPhoto = Boolean(photoUrl) && !photoFailed;
+  // Calls exist only in the Biffle organisation, which Cheebo shares.
+  const isCheebo = isCheeboApp(BIFFLE_ORGANISATION_ID);
 
   return (
     <div className="relative flex h-dvh max-h-dvh flex-col items-center justify-center overflow-hidden overscroll-none bg-white px-4 py-6">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-[-45%] rotate-[-18deg]"
-        style={{
-          backgroundImage: "url(/web-call/biffle-ff.svg)",
-          backgroundRepeat: "repeat",
-          backgroundSize: "110px 122px",
-        }}
-      />
-      <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center">
+      {!isCheebo && (
         <div
-          role="img"
-          aria-label="Biffle"
-          className="mb-[clamp(0.75rem,2.4svh,1.25rem)] shrink-0"
+          aria-hidden
+          className="pointer-events-none absolute inset-[-45%] rotate-[-18deg]"
           style={{
-            width: "clamp(78px, 22vw, 104px)",
-            height: "clamp(32px, 8vw, 44px)",
-            backgroundColor: "#6D28D9",
-            WebkitMaskImage: "url(/web-call/biffle-wordmark.png)",
-            maskImage: "url(/web-call/biffle-wordmark.png)",
-            WebkitMaskRepeat: "no-repeat",
-            maskRepeat: "no-repeat",
-            WebkitMaskPosition: "center",
-            maskPosition: "center",
-            WebkitMaskSize: "contain",
-            maskSize: "contain",
+            backgroundImage: "url(/web-call/biffle-ff.svg)",
+            backgroundRepeat: "repeat",
+            backgroundSize: "110px 122px",
           }}
         />
+      )}
+      <div className="relative z-10 flex w-full max-w-[340px] flex-col items-center">
+        {isCheebo ? (
+          <img
+            src="/cheebo-logo.webp"
+            alt="Cheebo"
+            width={117}
+            height={36}
+            className="mb-[clamp(0.75rem,2.4svh,1.25rem)] shrink-0"
+          />
+        ) : (
+          <div
+            role="img"
+            aria-label="Biffle"
+            className="mb-[clamp(0.75rem,2.4svh,1.25rem)] shrink-0"
+            style={{
+              width: "clamp(78px, 22vw, 104px)",
+              height: "clamp(32px, 8vw, 44px)",
+              backgroundColor: "#6D28D9",
+              WebkitMaskImage: "url(/web-call/biffle-wordmark.png)",
+              maskImage: "url(/web-call/biffle-wordmark.png)",
+              WebkitMaskRepeat: "no-repeat",
+              maskRepeat: "no-repeat",
+              WebkitMaskPosition: "center",
+              maskPosition: "center",
+              WebkitMaskSize: "contain",
+              maskSize: "contain",
+            }}
+          />
+        )}
       <div className="w-full overflow-hidden rounded-[28px] bg-white shadow-[0_18px_50px_rgba(15,23,42,0.18)]">
         <div className="relative aspect-square w-full overflow-hidden bg-neutral-100">
           {loading ? (

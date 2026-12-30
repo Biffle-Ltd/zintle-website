@@ -4,7 +4,8 @@ import type {
   DeviceInfo,
   ParsedCoinPixelContext,
 } from "./pixelEvents";
-import { headerSafeToken } from "./headerSafeToken";
+import { currentAppId } from "./appIdFromUrl.ts";
+import { headerSafeToken } from "./headerSafeToken.ts";
 
 const REGION = "IN";
 const UNKNOWN = "unknown";
@@ -98,6 +99,7 @@ export function sendUserCenterAnalyticsEvent(
       region: REGION,
       phone_number: ctx.phone_number,
       email: ctx.email,
+      app_id: currentAppId(ctx.organisation_id),
     },
     device_info: sanitizeDeviceInfo(ctx.deviceInfo),
     app_info: sanitizeAppInfo(ctx.appInfo),

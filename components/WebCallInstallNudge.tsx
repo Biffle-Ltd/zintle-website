@@ -1,13 +1,10 @@
 import React from "react";
+import { isCheeboApp } from "../utils/appIdFromUrl";
+import { playStoreUrlForOrganisation } from "../utils/campaignPlayStore";
 import { isBiffleOrganisationId } from "../utils/organisationIdFromUrl";
 
 export const INSTALL_NUDGE_COPY =
   "across 5+ languages, install app and get first call free.";
-
-const BIFFLE_PLAY_STORE_URL =
-  "https://play.google.com/store/apps/details?id=ai.biffle";
-const ZINTLE_PLAY_STORE_URL =
-  "https://play.google.com/store/apps/details?id=ai.zintle";
 
 const SCREEN_GRADIENT =
   "linear-gradient(180deg, #B44CFF 0%, #C45BFF 32%, #D478FF 62%, #E8A8FF 100%)";
@@ -98,8 +95,7 @@ export function WebCallInstallNudge({
 
   const isBiffle = isBiffleOrganisationId(organisationId);
   const playStoreUrl =
-    playStoreUrlOverride ||
-    (isBiffle ? BIFFLE_PLAY_STORE_URL : ZINTLE_PLAY_STORE_URL);
+    playStoreUrlOverride || playStoreUrlForOrganisation(organisationId);
 
   return (
     <div className="fixed inset-0 flex h-dvh max-h-dvh w-full min-w-0 flex-col overflow-hidden overscroll-none font-figtree text-white">
@@ -126,13 +122,23 @@ export function WebCallInstallNudge({
                 size={16}
                 className="drop-shadow-[0_0_8px_rgba(255,255,255,0.75)]"
               />
-              <img
-                src="/web-call/biffle-wordmark.png"
-                alt="Biffle"
-                width={102}
-                height={45}
-                className="h-9 w-auto object-contain object-center"
-              />
+              {isCheeboApp(organisationId) ? (
+                <img
+                  src="/cheebo-logo.webp"
+                  alt="Cheebo"
+                  width={117}
+                  height={36}
+                  className="brightness-0 invert"
+                />
+              ) : (
+                <img
+                  src="/web-call/biffle-wordmark.png"
+                  alt="Biffle"
+                  width={102}
+                  height={45}
+                  className="h-9 w-auto object-contain object-center"
+                />
+              )}
               <Sparkle
                 size={14}
                 className="drop-shadow-[0_0_8px_rgba(255,255,255,0.75)]"

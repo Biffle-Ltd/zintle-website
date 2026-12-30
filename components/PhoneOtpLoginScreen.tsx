@@ -1,4 +1,4 @@
-import { appHeaders } from "../utils/appIdFromUrl";
+import { appHeaders, currentAppId } from "../utils/appIdFromUrl";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { campaignCtaGradientStyle } from "./CampaignCta";
@@ -225,6 +225,7 @@ export function PhoneOtpLoginScreen({
     [organisationId],
   );
 
+  const isCheebo = currentAppId(organisationId) === "cheebo";
   const shellClass = isBiffle
     ? "bg-white text-gray-900"
     : "bg-brand-bg text-white";
@@ -507,9 +508,18 @@ export function PhoneOtpLoginScreen({
           <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
             {isBiffle ? (
               <>
-                <span className="text-2xl font-extrabold tracking-tight text-gray-900">
-                  Biffle
-                </span>
+                {isCheebo ? (
+                  <img
+                    src="/cheebo-logo.webp"
+                    alt="Cheebo"
+                    width={104}
+                    height={32}
+                  />
+                ) : (
+                  <span className="text-2xl font-extrabold tracking-tight text-gray-900">
+                    Biffle
+                  </span>
+                )}
                 <span
                   className="text-xs font-bold uppercase tracking-wide text-white px-2.5 py-1 rounded-md"
                   style={{ background: BIFFLE_GRADIENT_H }}
@@ -533,7 +543,7 @@ export function PhoneOtpLoginScreen({
               isBiffle ? "text-gray-900" : "text-white"
             }`}
           >
-            {isBiffle ? "Log in to Biffle" : "Log in to Zintle"}
+            Log in to {isCheebo ? "Cheebo" : isBiffle ? "Biffle" : "Zintle"}
           </h1>
           <p className={`mt-2 text-sm ${mutedClass}`}>
             {loginMode === "google"

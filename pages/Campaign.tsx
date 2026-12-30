@@ -32,6 +32,8 @@ import {
   CampaignPrimaryCta,
 } from "../components/CampaignCta";
 import { CampaignVideo } from "../components/CampaignVideo";
+import { currentAppId } from "../utils/appIdFromUrl";
+import { campaignPlanLine } from "../utils/campaignPlanCopy";
 import { isBiffleOrganisationId } from "../utils/organisationIdFromUrl";
 import {
   handleCampaignUnauthorized,
@@ -136,7 +138,9 @@ export function Campaign({
   );
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  // Cheebo is in Biffle's organisation: same light theme, its own name.
   const isBiffle = isBiffleOrganisationId(organisationId);
+  const isCheebo = currentAppId(organisationId) === "cheebo";
 
   useEffect(() => {
     const abort = new AbortController();
@@ -404,12 +408,21 @@ export function Campaign({
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {isBiffle ? (
           <>
-            <span
-              className="text-2xl font-extrabold tracking-tight text-gray-900 not-italic"
-              style={{ fontFamily: "Inter, system-ui, sans-serif" }}
-            >
-              Biffle
-            </span>
+            {isCheebo ? (
+              <img
+                src="/cheebo-logo.webp"
+                alt="Cheebo"
+                width={104}
+                height={32}
+              />
+            ) : (
+              <span
+                className="text-2xl font-extrabold tracking-tight text-gray-900 not-italic"
+                style={{ fontFamily: "Inter, system-ui, sans-serif" }}
+              >
+                Biffle
+              </span>
+            )}
             <span
               className="text-xs font-bold uppercase tracking-wide text-white px-2.5 py-1 rounded-md"
               style={{ background: BIFFLE_GRADIENT_H }}
@@ -539,8 +552,7 @@ export function Campaign({
             isBiffle ? "text-gray-600" : "text-white"
           }`}
         >
-          {activePlan.plan_description?.trim() ||
-            "Enjoy unlimited or cancel anytime"}
+          {campaignPlanLine(activePlan.plan_description)}
         </p>
       </li>
     </ul>
@@ -573,9 +585,13 @@ export function Campaign({
               />
             ) : (
               <img
-                src="/campaign-pro-hero.png"
+                src={isCheebo ? "/cheebo-icon.webp" : "/campaign-pro-hero.png"}
                 alt=""
-                className="h-full w-full object-cover object-top block"
+                className={`h-full w-full block ${
+                  isCheebo
+                    ? "object-contain bg-[#fdf6ec]"
+                    : "object-cover object-top"
+                }`}
                 loading="lazy"
                 onLoad={handleCampaignMediaReady}
               />

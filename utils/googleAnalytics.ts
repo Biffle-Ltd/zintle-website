@@ -1,4 +1,4 @@
-import { resolveAppId } from "./appIdFromUrl.ts";
+import { currentAppId } from "./appIdFromUrl.ts";
 import {
   eventDestinations,
   readAnalyticsUserId,
@@ -22,8 +22,7 @@ function destinationsFor(organisationId: string): {
   measurementId: string;
   adsId: string;
 } {
-  const search = typeof window === "undefined" ? "" : window.location.search;
-  return eventDestinations(resolveAppId(organisationId, search), {
+  return eventDestinations(currentAppId(organisationId), {
     biffle: readEnv("VITE_FIREBASE_MEASUREMENT_ID"),
     cheebo: readEnv("VITE_FIREBASE_CHEEBO_MEASUREMENT_ID"),
     zintle: readEnv("VITE_FIREBASE_ZINTLE_MEASUREMENT_ID"),

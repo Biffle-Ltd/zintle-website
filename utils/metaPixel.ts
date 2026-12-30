@@ -1,5 +1,5 @@
+import { type ClientAppId, currentAppId } from "./appIdFromUrl.ts";
 import { enqueueGoogleAnalyticsEvent } from "./googleAnalytics.ts";
-import { isBiffleOrganisationId } from "./organisationIdFromUrl.ts";
 
 /** Zintle Meta Pixel / dataset */
 export const ZINTLE_META_PIXEL_ID = "1223829379897212";
@@ -7,19 +7,41 @@ export const ZINTLE_META_PIXEL_ID = "1223829379897212";
 /** Biffle Meta Pixel / dataset */
 export const BIFFLE_META_PIXEL_ID = "661930529945825";
 
+/** Cheebo Meta Pixel / dataset. Keep equal to META_PIXEL_ID_CHEEBO on the backend. */
+export const CHEEBO_META_PIXEL_ID = "2366030100910889";
+
+const META_PIXEL_IDS: Record<ClientAppId, string> = {
+  biffle: BIFFLE_META_PIXEL_ID,
+  cheebo: CHEEBO_META_PIXEL_ID,
+  zintle: ZINTLE_META_PIXEL_ID,
+};
+
 declare global {
   interface Window {
     fbq?: (...args: unknown[]) => void;
   }
 }
 
-export function getMetaPixelIdForOrganisation(organisationId: string): string {
-  return isBiffleOrganisationId(organisationId)
-    ? BIFFLE_META_PIXEL_ID
-    : ZINTLE_META_PIXEL_ID;
+let cheeboPixelInited = false;
+
+/**
+ * Pixel of the app that opened the page. index.html inits Biffle's and Zintle's.
+ * Cheebo's is inited here, on Cheebo pages only, so Meta's automatic click
+ * events from the other apps never reach it.
+ */
+function pixelIdForPage(
+  fbq: (...args: unknown[]) => void,
+  organisationId: string,
+): string {
+  const appId = currentAppId(organisationId);
+  if (appId === "cheebo" && !cheeboPixelInited) {
+    fbq("init", CHEEBO_META_PIXEL_ID);
+    cheeboPixelInited = true;
+  }
+  return META_PIXEL_IDS[appId];
 }
 
-/** Route PageView to the org-specific pixel only (both pixels are inited in index.html). */
+/** Route PageView to the app's pixel only. */
 export function sendMetaPixelPageView(organisationId: string): void {
   enqueueGoogleAnalyticsEvent({
     organisationId,
@@ -29,11 +51,10 @@ export function sendMetaPixelPageView(organisationId: string): void {
   const fbq = typeof window !== "undefined" ? window.fbq : undefined;
   if (typeof fbq !== "function") return;
 
-  const pixelId = getMetaPixelIdForOrganisation(organisationId);
   try {
-    fbq("trackSingle", pixelId, "PageView");
+    fbq("trackSingle", pixelIdForPage(fbq, organisationId), "PageView");
   } catch {
-    console.error("Failed to send Meta PageView", pixelId);
+    console.error("Failed to send Meta PageView", organisationId);
   }
 }
 
@@ -62,7 +83,7 @@ export function withoutContactDetails(
   return clean;
 }
 
-/** Route a custom event to the org-specific pixel only (not all inited pixels). */
+/** Route a custom event to the app's pixel only (not all inited pixels). */
 export function sendMetaPixelCustomEvent(
   organisationId: string,
   eventName: string,
@@ -77,15 +98,15 @@ export function sendMetaPixelCustomEvent(
   const fbq = typeof window !== "undefined" ? window.fbq : undefined;
   if (typeof fbq !== "function") return;
 
-  const pixelId = getMetaPixelIdForOrganisation(organisationId);
   const metaPayload = withoutContactDetails(payload);
   try {
+    const pixelId = pixelIdForPage(fbq, organisationId);
     fbq("trackSingleCustom", pixelId, eventName, metaPayload);
     console.log("Meta pixel event sent", pixelId, eventName, metaPayload);
   } catch {
     console.error(
       "Failed to send Meta pixel event",
-      pixelId,
+      organisationId,
       eventName,
       metaPayload,
     );

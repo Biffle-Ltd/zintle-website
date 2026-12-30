@@ -47,3 +47,10 @@ export function resolveAppId(
     fromUrl ?? (isBiffleOrganisationId(organisationId) ? "biffle" : "zintle")
   );
 }
+
+/** App of the page that is open now. */
+export function currentAppId(organisationId: string): ClientAppId {
+  const search =
+    typeof window === "undefined" ? "" : (window.location?.search ?? "");
+  return resolveAppId(organisationId, search);
+}

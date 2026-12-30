@@ -85,6 +85,41 @@ describe("meta pixel also sends Google Analytics", () => {
     ]);
   });
 
+  it("sends each app's events to its own pixel and inits Cheebo's once", () => {
+    const calls: string[] = [];
+    const globalWithWindow = globalThis as unknown as { window?: unknown };
+    const previousWindow = globalWithWindow.window;
+    setGoogleAnalyticsEnqueueForTests(() => {});
+    const open = (search: string) => {
+      globalWithWindow.window = {
+        location: { search },
+        fbq: (...args: unknown[]) => {
+          calls.push(args.slice(0, 3).join(" "));
+        },
+      };
+    };
+
+    try {
+      open("?app_id=biffle");
+      sendMetaPixelPageView("BIFFLE1234");
+      open("?app_id=zintle");
+      sendMetaPixelPageView("ZINTEL1234");
+      open("?app_id=cheebo");
+      sendMetaPixelPageView("BIFFLE1234");
+      sendMetaPixelCustomEvent("BIFFLE1234", "coin_store_viewed", {});
+    } finally {
+      globalWithWindow.window = previousWindow;
+    }
+
+    assert.deepEqual(calls, [
+      "trackSingle 661930529945825 PageView",
+      "trackSingle 1223829379897212 PageView",
+      "init 2366030100910889",
+      "trackSingle 2366030100910889 PageView",
+      "trackSingleCustom 2366030100910889 coin_store_viewed",
+    ]);
+  });
+
   it("forwards PageView even when the Meta pixel is unavailable", () => {
     const sent: string[] = [];
     setGoogleAnalyticsEnqueueForTests((event) => {

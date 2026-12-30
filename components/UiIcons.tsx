@@ -139,7 +139,10 @@ export function CheckIcon({ className }: IconProps) {
 export function CheckCircleIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-      <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm4.3 7.3-5.8 5.8-2.8-2.8 1.4-1.4 1.4 1.4 4.4-4.4 1.4 1.4z" />
+      <path
+        fillRule="evenodd"
+        d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm4.3 7.3-5.8 5.8-2.8-2.8 1.4-1.4 1.4 1.4 4.4-4.4 1.4 1.4z"
+      />
     </svg>
   );
 }

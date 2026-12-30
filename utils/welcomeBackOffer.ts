@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { HOST } from "./host";
 import { headerSafeToken } from "./headerSafeToken";
 
@@ -139,7 +140,7 @@ export async function fetchWelcomeBackOffer(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       signal,
     },

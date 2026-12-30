@@ -1,3 +1,4 @@
+import { appHeaders } from "./utils/appIdFromUrl";
 import "./styles/app.css";
 import React, {
   Suspense,
@@ -514,7 +515,7 @@ const createCoinOrder = async (
     headers: {
       "Content-Type": "application/json",
       ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-      "X-Organisation-ID": organisationId,
+      ...appHeaders(organisationId),
     },
     body: JSON.stringify({
       coin_pack_id: coinPackId,
@@ -557,7 +558,7 @@ const initiatePayment = async (
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       body: JSON.stringify({
         order_uuid: orderUuid,
@@ -612,7 +613,7 @@ const validateCoinPackPayment = async (
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       body: JSON.stringify({ order_uuid: orderUuid }),
     });
@@ -3677,7 +3678,7 @@ const CoinsPage = ({
           headers: {
             "Content-Type": "application/json",
             ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-            "X-Organisation-ID": organisationId,
+            ...appHeaders(organisationId),
           },
           body: JSON.stringify({
             plan_id: planId,

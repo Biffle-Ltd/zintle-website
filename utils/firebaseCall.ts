@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   addDoc,
@@ -246,7 +247,7 @@ async function sendCallNotification(opts: {
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "X-Organisation-ID": opts.organisationId,
+      ...appHeaders(opts.organisationId),
     },
     body: JSON.stringify({
       collection: "calls",

@@ -1,3 +1,4 @@
+import { appHeaders } from "../utils/appIdFromUrl";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { PaymentStatusPopup } from "../components/PaymentStatusPopup";
@@ -78,7 +79,7 @@ export const PaymentStatus = () => {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                "X-Organisation-ID": organisationId || DEFAULT_ORGANISATION_ID,
+                ...appHeaders(organisationId || DEFAULT_ORGANISATION_ID),
                 ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
               },
               body: JSON.stringify({ order_uuid: orderUuid }),
@@ -103,7 +104,7 @@ export const PaymentStatus = () => {
         const r = await fetch(url.toString(), {
           method: "GET",
           headers: {
-            "X-Organisation-ID": organisationId || DEFAULT_ORGANISATION_ID,
+            ...appHeaders(organisationId || DEFAULT_ORGANISATION_ID),
           },
         });
 

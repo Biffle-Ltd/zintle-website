@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { useEffect } from "react";
 import { HOST } from "./host";
 import { headerSafeToken } from "./headerSafeToken";
@@ -232,7 +233,7 @@ export async function captureWebCampaignClick(opts: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Organisation-ID": opts.organisationId,
+      ...appHeaders(opts.organisationId),
     },
     body: JSON.stringify(body),
   });
@@ -313,7 +314,7 @@ export async function saveWebCampaignLink(opts: {
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "X-Organisation-ID": opts.organisationId,
+      ...appHeaders(opts.organisationId),
     },
     body: JSON.stringify({
       click_id: getOrCreateWebCampaignClickId(),
@@ -342,7 +343,7 @@ export async function fetchWebCampaignLink(opts: {
   const r = await fetch(`${HOST}/api/v1/attribution/associate/web_campaign/`, {
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "X-Organisation-ID": opts.organisationId,
+      ...appHeaders(opts.organisationId),
     },
   });
   const json = (await r.json().catch(() => null)) as {

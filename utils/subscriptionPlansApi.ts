@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import type { SubscriptionPlan } from "../components/CoinStoreMobile.tsx";
 import {
   HIDDEN_FREE_TRIAL_OFFER,
@@ -200,7 +201,7 @@ export async function fetchSubscriptionPlans(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       signal,
     },

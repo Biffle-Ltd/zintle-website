@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { resolveAppId } from "./appIdFromUrl.ts";
+import { appHeaders, resolveAppId } from "./appIdFromUrl.ts";
+import { apiCacheStorageKey } from "./webviewApiCache.ts";
 
 describe("resolveAppId", () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
@@ -46,12 +47,49 @@ describe("resolveAppId", () => {
     assert.equal(resolveAppId("ZINTEL1234", ""), "zintle");
   });
 
-  it("still reads the URL when storage is blocked", () => {
+  it("keeps Cheebo until the page reloads when storage is blocked", () => {
     const blocked = () => {
       throw new Error("blocked");
     };
     useStorage({ getItem: blocked, setItem: blocked });
     assert.equal(resolveAppId("BIFFLE1234", "?app_id=cheebo"), "cheebo");
-    assert.equal(resolveAppId("BIFFLE1234", ""), "biffle");
+    assert.equal(resolveAppId("BIFFLE1234", ""), "cheebo");
+    assert.equal(resolveAppId("ZINTEL1234", ""), "zintle");
+    assert.equal(resolveAppId("BIFFLE1234", "?app_id=biffle"), "biffle");
+  });
+
+  const openPage = (search: string) => {
+    const globals = globalThis as unknown as { window?: unknown };
+    globals.window = { location: { search } };
+  };
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it("sends X-App-ID for Cheebo and leaves Biffle and Zintle requests as they were", () => {
+    for (const search of ["", "?app_id=biffle"]) {
+      openPage(search);
+      assert.deepEqual(appHeaders("BIFFLE1234"), {
+        "X-Organisation-ID": "BIFFLE1234",
+      });
+    }
+    openPage("?app_id=zintle");
+    assert.deepEqual(appHeaders("ZINTEL1234"), {
+      "X-Organisation-ID": "ZINTEL1234",
+    });
+    openPage("?app_id=cheebo");
+    assert.deepEqual(appHeaders("BIFFLE1234"), {
+      "X-Organisation-ID": "BIFFLE1234",
+      "X-App-ID": "cheebo",
+    });
+  });
+
+  it("never reads Biffle's cached packs on a Cheebo page", () => {
+    openPage("?app_id=biffle");
+    const biffle = apiCacheStorageKey("packs", "BIFFLE1234", "T");
+    openPage("?app_id=cheebo");
+    const cheebo = apiCacheStorageKey("packs", "BIFFLE1234", "T");
+    assert.notEqual(biffle, cheebo);
+    assert.match(biffle, /^znw\.v4\.packs\.BIFFLE1234\.h/);
   });
 });

@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import type { CoinStorePack } from "../components/CoinStoreMobile.tsx";
 import {
   cachedPackHasCatalogTotals,
@@ -137,7 +138,7 @@ export async function fetchCoinPackDetails(
     {
       headers: {
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
     },
   );

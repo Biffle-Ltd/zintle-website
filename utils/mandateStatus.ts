@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { isCampaignReAuthStatus } from "./campaignAuth";
 
 /** Mandate object returned by GET …/mandate/status/ */
@@ -77,7 +78,7 @@ export async function fetchMandateStatus(params: {
       method: "GET",
       headers: {
         ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
     },
   );

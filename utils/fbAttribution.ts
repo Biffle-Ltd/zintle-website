@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import {
   readAdParamsFromSearch,
   rememberAdParams,
@@ -138,7 +139,7 @@ export async function storeFacebookClickAttribution(
   query.set("fbclid", clickId);
   const url = `${HOST}/api/v1/attribution/redirect/fb_redirect/?${query.toString()}`;
   const r = await fetch(url, {
-    headers: { "X-Organisation-ID": organisationId },
+    headers: appHeaders(organisationId),
   });
   if (!r.ok) {
     throw new Error(`fb_redirect failed (${r.status})`);
@@ -167,7 +168,7 @@ export async function associateFacebookClickAttribution(
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       body: JSON.stringify({ click_id: clickId }),
     },

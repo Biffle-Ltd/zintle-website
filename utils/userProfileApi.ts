@@ -1,3 +1,4 @@
+import { appHeaders } from "./appIdFromUrl.ts";
 import { HOST } from "./host.ts";
 import { headerSafeToken } from "./headerSafeToken.ts";
 import {
@@ -215,7 +216,7 @@ export async function fetchUserDetails(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       signal,
     },
@@ -240,7 +241,7 @@ export async function fetchAvailableLanguages(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       signal,
     },
@@ -273,7 +274,7 @@ export async function updateUserLanguages(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       body: JSON.stringify({ languages: [code] }),
       signal,
@@ -305,7 +306,7 @@ export async function updateWebCallPreferences(
       headers: {
         "Content-Type": "application/json",
         ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
-        "X-Organisation-ID": organisationId,
+        ...appHeaders(organisationId),
       },
       body: JSON.stringify({
         gender: prefs.identityGender,

@@ -4,6 +4,8 @@
  * on first paint.
  */
 
+import { secondaryAppId } from "./appIdFromUrl.ts";
+
 export const COIN_PACKS_CACHE_TTL_MS = 10 * 60 * 1000;
 export const SUBSCRIPTION_PACKS_CACHE_TTL_MS = 10 * 60 * 1000;
 /** Membership can change after a purchase — keep this short and bust on success. */
@@ -24,7 +26,10 @@ export function apiCacheStorageKey(
   organisationId: string,
   token: string | null | undefined,
 ): string {
-  return `${API_CACHE_KEY_PREFIX}${kind}.${organisationId}.${tokenFingerprint(token)}`;
+  // Biffle and Cheebo share users, but each has its own catalog.
+  const appId = secondaryAppId(organisationId);
+  const owner = appId ? `${organisationId}.${appId}` : organisationId;
+  return `${API_CACHE_KEY_PREFIX}${kind}.${owner}.${tokenFingerprint(token)}`;
 }
 
 export type BootPrefetchHandle = {

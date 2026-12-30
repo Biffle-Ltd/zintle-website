@@ -1,3 +1,4 @@
+import { appHeaders } from "../utils/appIdFromUrl";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CampaignPaymentFailedModal } from "../components/CampaignPaymentFailedModal";
@@ -179,7 +180,7 @@ async function fetchPlanDetailsResponse(
     headers: {
       "Content-Type": "application/json",
       ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      "X-Organisation-ID": organisationId,
+      ...appHeaders(organisationId),
     },
   });
 }
@@ -1148,7 +1149,7 @@ export const Subscriptions = ({
           headers: {
             "Content-Type": "application/json",
             ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-            "X-Organisation-ID": organisationId,
+            ...appHeaders(organisationId),
           },
           body: JSON.stringify(body),
         },

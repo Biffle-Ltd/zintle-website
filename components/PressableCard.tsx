@@ -12,12 +12,14 @@ export function PressableCard({
   className,
   disabled = false,
   busyLabel = null,
+  busyOverlay = "bg-[#011735]/60",
   onClick,
   children,
 }: {
   className?: string;
   disabled?: boolean;
   busyLabel?: string | null;
+  busyOverlay?: string;
   onClick?: () => void;
   children: React.ReactNode;
 }) {
@@ -102,7 +104,9 @@ export function PressableCard({
         ))}
       </span>
       {busyLabel ? (
-        <span className="absolute inset-0 z-[4] flex items-center justify-center gap-2 rounded-[inherit] bg-[#011735]/60 px-3 text-[13px] font-semibold text-white">
+        <span
+          className={`absolute inset-0 z-[4] flex items-center justify-center gap-2 rounded-[inherit] px-3 text-[13px] font-semibold text-white ${busyOverlay}`}
+        >
           <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white" />
           <span className="truncate">{busyLabel}</span>
         </span>

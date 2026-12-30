@@ -7,6 +7,7 @@ import {
   HighlightedCoinBanner,
   biffleIntroVisible,
 } from "./BiffleStoreRows";
+import { useStoreTheme } from "./storeTheme";
 import { type CoinStorePack, type SubscriptionPlan } from "./CoinStoreMobile";
 import { compareCatalogPayPrice } from "../utils/coinStoreOffer";
 import type { QuickRechargeCallContext } from "../utils/quickRecharge";
@@ -115,6 +116,7 @@ export const QuickRechargePopupBiffle = ({
   paymentInProgress = false,
   pendingPurchase = null,
 }: QuickRechargePopupBiffleProps) => {
+  const theme = useStoreTheme();
   const page = layout === "page";
   const balance = coinBalance ?? callContext?.walletBalance ?? null;
 
@@ -252,11 +254,9 @@ export const QuickRechargePopupBiffle = ({
 
   return (
     <div
-      className={
-        page
-          ? "flex h-dvh min-h-0 w-full flex-col overflow-hidden bg-white"
-          : "flex h-full min-h-0 w-full flex-col overflow-hidden bg-white"
-      }
+      className={`flex min-h-0 w-full flex-col overflow-hidden ${
+        page ? "h-dvh" : "h-full"
+      } ${theme.page}`}
       role={page ? "main" : "dialog"}
       aria-label="Quick recharge"
     >
@@ -269,7 +269,9 @@ export const QuickRechargePopupBiffle = ({
           page ? "px-5 pt-4 pb-2" : "pb-1 pl-5 pr-14 pt-4"
         }`}
       >
-        <h2 className="min-w-0 truncate text-[20px] font-semibold leading-6 text-[#111827]">
+        <h2
+          className={`min-w-0 truncate text-[20px] leading-6 ${theme.heading}`}
+        >
           Quick Recharge
         </h2>
         {balance != null && <BiffleBalanceLabel balance={balance} />}
@@ -277,7 +279,7 @@ export const QuickRechargePopupBiffle = ({
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {empty ? (
-          <p className="py-10 text-center text-sm text-[#6B7280]">
+          <p className={`py-10 text-center text-sm ${theme.mutedText}`}>
             There are no coin packs available right now. Please try again later.
           </p>
         ) : (
@@ -382,13 +384,13 @@ export const QuickRechargePopupBiffle = ({
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-white to-transparent"
+            className={`pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t to-transparent ${theme.footerFade}`}
           />
           <button
             type="button"
             onClick={onMorePlans}
             disabled={paymentInProgress}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 text-[15px] font-semibold text-[#1F2937] disabled:opacity-40"
+            className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 text-[15px] font-semibold disabled:opacity-40 ${theme.rowText}`}
           >
             See More Plans
             <SeeMoreChevron />

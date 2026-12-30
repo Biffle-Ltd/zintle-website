@@ -18,5 +18,7 @@ export const BIFFLE_INTRO_COIN_RIGHT_SRC = "/coin-store/intro/coin-right.svg?v=2
 /** Same clusters, uncropped, for the taller highlighted-pack banner. */
 export const BIFFLE_BANNER_COIN_LEFT_SRC = "/coin-store/intro/banner-coin-left.svg";
 export const BIFFLE_BANNER_COIN_RIGHT_SRC = "/coin-store/intro/banner-coin-right.svg";
+/** Cheebo's icons and banner share this file, so no other app downloads it. */
+export const CHEEBO_COIN_SRC = "/coin-store/cheebo-coin.webp";
 export const ZINTLE_HELP_ICON_SRC = "/coin-store/help-octagon.svg";
 export const ZINTLE_CHEVRON_SRC = "/coin-store/chevron-right.svg";

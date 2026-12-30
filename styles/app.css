@@ -16,10 +16,22 @@
   --color-brand-text: #ffffff;
   --color-brand-muted: #94a3b8;
 
+  /* Cheebo app palette. Used only by the Cheebo coin store. */
+  --color-cheebo-cream: #faf7f0;
+  --color-cheebo-ink: #20182a;
+  --color-cheebo-muted: #655c70;
+  --color-cheebo-purple: #6334da;
+  --color-cheebo-lav: #e6dbff;
+  --color-cheebo-lime: #ddf59d;
+  --color-cheebo-pink: #ffdad7;
+  --color-cheebo-green: #26813d;
+  --color-cheebo-red: #d92d43;
+
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-heading: Outfit, sans-serif;
   --font-serif: "Playfair Display", serif;
   --font-figtree: Figtree, Inter, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-fade-in: fade-in 0.5s ease-out forwards;

@@ -1,4 +1,6 @@
 import React from "react";
+import { isCheeboApp } from "../utils/appIdFromUrl";
+import { BIFFLE_ORGANISATION_ID } from "../utils/organisationIdFromUrl";
 import { WebviewSkeletonHtml } from "./WebviewSkeletonHtml";
 
 type CoinStoreSkeletonProps = {
@@ -15,6 +17,7 @@ export function CoinStoreSkeleton({
       html={
         window.__ZNW?.coinsSkeletonHtml({
           biffle: isBiffle,
+          cheebo: isBiffle && isCheeboApp(BIFFLE_ORGANISATION_ID),
           qr: quickRecharge,
         }) ?? ""
       }

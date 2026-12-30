@@ -71,6 +71,11 @@ export function secondaryAppId(organisationId: string): ClientAppId | null {
   return appId === originalAppId(organisationId) ? null : appId;
 }
 
+/** True on pages opened by the Cheebo app. */
+export function isCheeboApp(organisationId: string): boolean {
+  return secondaryAppId(organisationId) === "cheebo";
+}
+
 /**
  * Headers that tell the backend whose catalog, orders and events a request is
  * for. Use them on every backend call. Biffle and Zintle requests stay exactly

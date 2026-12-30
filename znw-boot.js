@@ -10,6 +10,7 @@
  * Keep the private query keys, storage key and record in sync with
  *   utils/privateQuery.ts.
  * Keep the app id rules and storage key in sync with utils/appIdFromUrl.ts.
+ * Keep the Biffle and Cheebo store colors in sync with components/storeTheme.tsx.
  * Keep /coins prefetch URLs in sync with coinPacksApi, userProfileApi,
  *   subscriptionPlansApi, and fetchWalletBalance.
  */
@@ -188,6 +189,7 @@
     var boot = {
       coins: coins,
       biffle: biffle,
+      cheebo: app === "cheebo",
       qr:
         coins &&
         (params.get("quick_recharge") || "").toLowerCase() === "true",
@@ -219,6 +221,26 @@
     document.head.appendChild(l);
   }
 
+  /** Google font that never blocks first paint: text shows in the system font until it lands. */
+  function addDeferredFont(id, family) {
+    if (document.getElementById(id)) return;
+    var preconnect = document.createElement("link");
+    preconnect.rel = "preconnect";
+    preconnect.href = "https://fonts.gstatic.com";
+    preconnect.crossOrigin = "anonymous";
+    document.head.appendChild(preconnect);
+    var css = document.createElement("link");
+    css.id = id;
+    css.rel = "stylesheet";
+    css.href =
+      "https://fonts.googleapis.com/css2?family=" + family + "&display=swap";
+    css.media = "print";
+    css.onload = function () {
+      css.media = "all";
+    };
+    document.head.appendChild(css);
+  }
+
   /** Idempotent. Keep /coins first paint free of FA; SPA nav can call this later. */
   function ensureFontAwesome(opts) {
     if (document.querySelector('link[data-znw-fa="1"]')) return;
@@ -246,6 +268,7 @@
       "html.znw-coins-webview,html.znw-coins-webview body,html.znw-coins-webview body.font-sans{background:#000d26;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important}" +
       "html.znw-quick-recharge,html.znw-quick-recharge body,html.znw-quick-recharge body.font-sans{background:#011735!important}" +
       'html.znw-coins-webview[data-org="biffle"],html.znw-coins-webview[data-org="biffle"] body{background:#fff;--znw-skel-a:rgba(0,0,0,.06);--znw-skel-b:rgba(0,0,0,.12)}' +
+      'html.znw-coins-webview[data-app="cheebo"],html.znw-coins-webview[data-app="cheebo"] body{background:#FAF7F0;--znw-skel-a:rgba(99,52,218,.08);--znw-skel-b:rgba(99,52,218,.16)}' +
       "html.znw-welcome-webview,html.znw-welcome-webview body,html.znw-welcome-webview body.font-sans{background:#fff;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important;--znw-skel-a:rgba(0,0,0,.06);--znw-skel-b:rgba(0,0,0,.12)}" +
       "html.znw-subs-webview,html.znw-subs-webview body,html.znw-subs-webview body.font-sans{background:#000;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif!important}" +
       "html.znw-campaign-lock,html.znw-campaign-lock body,html.znw-campaign-lock body.font-sans{height:100%;max-height:100dvh;overflow:hidden;overscroll-behavior:none;background:#fff}" +
@@ -271,6 +294,13 @@
     document.documentElement.classList.add(
       boot.webview ? "znw-webview" : "znw-marketing",
     );
+    if (boot.cheebo) {
+      document.documentElement.setAttribute("data-app", "cheebo");
+      /* Pages in the store's design. The payment return leads back to it. */
+      if (/^\/(coins(\/history)?|payment-status)\/*$/.test(window.location.pathname)) {
+        addDeferredFont("znw-plus-jakarta-sans", "Plus+Jakarta+Sans:wght@400;500;600;700;800");
+      }
+    }
     if (boot.coins) {
       document.documentElement.classList.add("znw-coins-webview");
       if (boot.qr && !boot.biffle) {
@@ -288,25 +318,15 @@
         trialPreload.href = "/coin-store/trial-banner-bg.webp";
         document.head.appendChild(trialPreload);
 
-        var fontPreconnect = document.createElement("link");
-        fontPreconnect.rel = "preconnect";
-        fontPreconnect.href = "https://fonts.gstatic.com";
-        fontPreconnect.crossOrigin = "anonymous";
-        document.head.appendChild(fontPreconnect);
-        if (!document.getElementById("znw-instrument-sans")) {
-          var fontCss = document.createElement("link");
-          fontCss.id = "znw-instrument-sans";
-          fontCss.rel = "stylesheet";
-          fontCss.href =
-            "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap";
-          fontCss.media = "print";
-          fontCss.onload = function () {
-            fontCss.media = "all";
-          };
-          document.head.appendChild(fontCss);
-        }
+        addDeferredFont("znw-instrument-sans", "Instrument+Sans:wght@400;500;600");
       }
-      if (boot.biffle) {
+      if (boot.cheebo) {
+        var cheeboCoin = document.createElement("link");
+        cheeboCoin.rel = "preload";
+        cheeboCoin.as = "image";
+        cheeboCoin.href = "/coin-store/cheebo-coin.webp";
+        document.head.appendChild(cheeboCoin);
+      } else if (boot.biffle) {
         var biffleTrial = document.createElement("link");
         biffleTrial.rel = "preload";
         biffleTrial.as = "image";
@@ -492,14 +512,34 @@
     }
   }
 
-  function biffleBannerHtml() {
-    return '<div style="height:112px;border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)"></div>';
+  /* Row entries are [row background, pill background, row border]. */
+  var BIFFLE_SKELETON = {
+    page: "#fff",
+    banner:
+      "border-radius:10px;background:linear-gradient(168.54deg,#CB03D7 29.75%,#FF9137 80.259%)",
+    weekly: ["#E7F6EC", "#22C55E", ""],
+    exclusive: ["#FFF6F1", "#4C1D6B", ""],
+    top: ["#F4F1EC", "#E6E1D8", ""],
+  };
+  var CHEEBO_SKELETON = {
+    page: "linear-gradient(180deg,#E6DBFF 0,#FAF7F0 220px)",
+    banner:
+      "border-radius:20px;background:linear-gradient(180deg,#6334DA 0%,#20182A 100%)",
+    weekly: ["#F3FBDD", "#20182A", "#DDF59D"],
+    exclusive: ["#fff", "#6334DA", "#E6DBFF"],
+    top: ["#fff", "#E6DBFF", "rgba(32,24,42,.08)"],
+  };
+
+  function biffleBannerHtml(colors) {
+    return '<div style="height:112px;' + colors.banner + '"></div>';
   }
 
-  function bifflePackRowHtml(bg, pill) {
+  function bifflePackRowHtml(row) {
+    var pill = row[1];
     return (
       '<div style="display:flex;align-items:center;justify-content:space-between;height:64px;border-radius:16px;background:' +
-      bg +
+      row[0] +
+      (row[2] ? ";box-sizing:border-box;border:1px solid " + row[2] : "") +
       ';padding:0 16px">' +
       bone("height:22px;width:88px;border-radius:8px") +
       '<div style="height:32px;width:72px;border-radius:999px;background:' +
@@ -511,18 +551,21 @@
   function coinsSkeletonHtml(opts) {
     opts = opts || {};
     var biffle = !!opts.biffle;
+    var colors = opts.cheebo ? CHEEBO_SKELETON : BIFFLE_SKELETON;
     var qr = !!opts.qr;
     if (qr && biffle) {
-      var cream = bifflePackRowHtml("#FFF6F1", "#4C1D6B");
+      var cream = bifflePackRowHtml(colors.exclusive);
       return (
-        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="min-height:100dvh;background:#fff;padding:16px 20px 24px">' +
+        '<div role="status" aria-live="polite" aria-label="Loading coin packs" style="min-height:100dvh;background:' +
+        colors.page +
+        ';padding:16px 20px 24px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
         bone("height:22px;width:148px;border-radius:6px") +
         bone("height:24px;width:72px;border-radius:99px") +
         "</div>" +
-        biffleBannerHtml() +
+        biffleBannerHtml(colors) +
         bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
-        bifflePackRowHtml("#E7F6EC", "#22C55E") +
+        bifflePackRowHtml(colors.weekly) +
         bone("height:16px;width:130px;border-radius:6px;margin:24px 0 12px") +
         cream +
         '<div style="height:12px"></div>' +
@@ -579,16 +622,18 @@
       );
     }
     var gap = '<div style="height:12px"></div>';
-    var creamRow = bifflePackRowHtml("#FFF6F1", "#4C1D6B");
-    var topRow = bifflePackRowHtml("#F4F1EC", "#E6E1D8");
+    var creamRow = bifflePackRowHtml(colors.exclusive);
+    var topRow = bifflePackRowHtml(colors.top);
     return (
-      '<div role="status" aria-live="polite" aria-label="Loading coin store" style="min-height:100dvh;background:#fff;padding:16px 16px 32px">' +
+      '<div role="status" aria-live="polite" aria-label="Loading coin store" style="min-height:100dvh;background:' +
+      colors.page +
+      ';padding:16px 16px 32px">' +
       '<div style="display:flex;justify-content:center;margin-bottom:16px">' +
       bone("height:48px;width:112px;border-radius:999px") +
       "</div>" +
-      biffleBannerHtml() +
+      biffleBannerHtml(colors) +
       bone("height:16px;width:110px;border-radius:6px;margin:24px 0 12px") +
-      bifflePackRowHtml("#E7F6EC", "#22C55E") +
+      bifflePackRowHtml(colors.weekly) +
       bone("height:16px;width:130px;border-radius:6px;margin:24px 0 12px") +
       creamRow +
       gap +
@@ -812,6 +857,7 @@
     if (boot.coins) {
       root.innerHTML = coinsSkeletonHtml({
         biffle: boot.biffle,
+        cheebo: boot.cheebo,
         qr: boot.qr,
       });
     }

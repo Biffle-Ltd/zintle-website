@@ -1,4 +1,4 @@
-import { appHeaders } from "./utils/appIdFromUrl";
+import { appHeaders, isCheeboApp } from "./utils/appIdFromUrl";
 import "./styles/app.css";
 import React, {
   Suspense,
@@ -30,6 +30,8 @@ import {
 } from "./components/CoinStoreMobile";
 import { QuickRechargePopup } from "./components/QuickRechargePopup";
 import { CoinStoreSkeleton } from "./components/CoinStoreSkeleton";
+import { StoreThemeProvider } from "./components/storeTheme";
+import { CheeboCoinIcon } from "./components/CheeboCoinIcon";
 import { WelcomeBackOfferSkeleton } from "./components/WelcomeBackOfferSkeleton";
 import { SubscriptionsSkeleton } from "./components/SubscriptionsSkeleton";
 import { campaignCtaGradientStyle } from "./components/CampaignCta";
@@ -2351,6 +2353,7 @@ const CoinsPage = ({
   organisationId?: string;
 }) => {
   const isBiffle = isBiffleOrganisationId(organisationId);
+  const isCheebo = isCheeboApp(organisationId);
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
@@ -3829,29 +3832,31 @@ const CoinsPage = ({
             <CoinStoreSkeleton isBiffle={isBiffle} quickRecharge />
           }
         >
-          <QuickRechargePopupBiffle
-            layout="page"
-            packs={displayedPacks}
-            selectedPackageId={selectedPackage?.id ?? null}
-            onPackSelect={handlePackSelect}
-            onContinue={handleMobileRecharge}
-            onMorePlans={openFullCoinStore}
-            isMember={isMember}
-            featuredWeeklyPlan={featuredWeeklyPlan}
-            basicWeeklyPlan={basicWeeklyPlan}
-            subscriptionPlans={plansForSurface.plans}
-            freeTrial={freeTrial}
-            introCard={introCard}
-            highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
-            timerPack={timerPack}
-            offerLimit={null}
-            callContext={quickRechargeCallContext}
-            surface={quickRechargeSurface}
-            headerPack={quickRechargeHeaderPack}
-            coinBalance={coinBalance}
-            paymentInProgress={isPaymentInProgress}
-            pendingPurchase={pendingPurchase}
-          />
+          <StoreThemeProvider cheebo={isCheebo}>
+            <QuickRechargePopupBiffle
+              layout="page"
+              packs={displayedPacks}
+              selectedPackageId={selectedPackage?.id ?? null}
+              onPackSelect={handlePackSelect}
+              onContinue={handleMobileRecharge}
+              onMorePlans={openFullCoinStore}
+              isMember={isMember}
+              featuredWeeklyPlan={featuredWeeklyPlan}
+              basicWeeklyPlan={basicWeeklyPlan}
+              subscriptionPlans={plansForSurface.plans}
+              freeTrial={freeTrial}
+              introCard={introCard}
+              highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
+              timerPack={timerPack}
+              offerLimit={null}
+              callContext={quickRechargeCallContext}
+              surface={quickRechargeSurface}
+              headerPack={quickRechargeHeaderPack}
+              coinBalance={coinBalance}
+              paymentInProgress={isPaymentInProgress}
+              pendingPurchase={pendingPurchase}
+            />
+          </StoreThemeProvider>
         </Suspense>
       </div>
     );
@@ -3873,22 +3878,30 @@ const CoinsPage = ({
 
   return (
     <div
-      className={`md:min-h-screen md:pb-8 ${isBiffle ? "bg-white" : "bg-brand-bg"}`}
+      className={`md:min-h-screen md:pb-8 ${
+        isCheebo
+          ? "bg-cheebo-cream font-jakarta"
+          : isBiffle
+            ? "bg-white"
+            : "bg-brand-bg"
+      }`}
     >
       {isBiffle ? (
         <Suspense fallback={<CoinStoreSkeleton isBiffle />}>
-          <CoinStoreMobileBiffle
-            {...coinStoreMobileProps}
-            introCard={introCard}
-            highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
-            subscriptionPlans={plansForSurface.plans}
-            coinBalance={coinBalance}
-            onOpenCoinHistory={openCoinHistory}
-            onBack={
-              openedFullStore ? () => setOpenedFullStore(false) : undefined
-            }
-            pendingPurchase={pendingPurchase}
-          />
+          <StoreThemeProvider cheebo={isCheebo}>
+            <CoinStoreMobileBiffle
+              {...coinStoreMobileProps}
+              introCard={introCard}
+              highlightedSubscriptionId={plansForSurface.highlightedSubscriptionId}
+              subscriptionPlans={plansForSurface.plans}
+              coinBalance={coinBalance}
+              onOpenCoinHistory={openCoinHistory}
+              onBack={
+                openedFullStore ? () => setOpenedFullStore(false) : undefined
+              }
+              pendingPurchase={pendingPurchase}
+            />
+          </StoreThemeProvider>
         </Suspense>
       ) : (
           <CoinStoreMobile
@@ -3913,7 +3926,7 @@ const CoinsPage = ({
                 key={i}
                 className={`relative rounded-3xl border bg-white p-6 text-center transition-transform hover:-translate-y-1 ${
                   pkg.highlight
-                    ? "border-2 border-[#FACC15] shadow-md"
+                    ? `border-2 shadow-md ${isCheebo ? "border-cheebo-purple" : "border-[#FACC15]"}`
                     : "border-gray-200 hover:shadow-md"
                 }`}
               >
@@ -3923,7 +3936,11 @@ const CoinsPage = ({
                   </span>
                 )}
                 <h3 className="mb-4 flex items-center justify-center gap-2 text-xl font-bold leading-none text-gray-900">
-                  <BiffleCoinIcon className={BIFFLE_COIN_ICON_CLASS} />
+                  {isCheebo ? (
+                    <CheeboCoinIcon className={BIFFLE_COIN_ICON_CLASS} />
+                  ) : (
+                    <BiffleCoinIcon className={BIFFLE_COIN_ICON_CLASS} />
+                  )}
                   <span>{pkg.coins} Coins</span>
                 </h3>
                 <p className="mb-6 text-2xl font-bold text-gray-900">
@@ -3932,8 +3949,10 @@ const CoinsPage = ({
                 <button
                   onClick={() => handleDesktopRecharge(pkg, i)}
                   disabled={isPaymentInProgress}
-                  className="w-full rounded-xl py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-                  style={campaignCtaGradientStyle(true)}
+                  className={`w-full py-3 font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40 ${
+                    isCheebo ? "rounded-full bg-cheebo-purple" : "rounded-xl"
+                  }`}
+                  style={isCheebo ? undefined : campaignCtaGradientStyle(true)}
                 >
                   {isPaymentInProgress &&
                   pendingPurchase?.id === pkg.id &&
@@ -4767,6 +4786,7 @@ const Layout = () => {
         <PaymentStatusPopup
           status={paymentStatus}
           onClose={() => setPaymentStatus(null)}
+          cheebo={isCheeboApp(organisationId)}
           presentation={
             !isBiffleOrganisationId(organisationId) &&
             (paymentStatus === "SUCCESS" || paymentStatus === "FAILED")

@@ -136,7 +136,10 @@ import {
   readInitialCoinPacksState,
   seedCoinStoreMembership,
 } from "./utils/coinStoreBootstrap";
-import { zintleCoinStoreSkipTrial } from "./utils/skipTrialQuery";
+import {
+  rememberZintleSkipTrial,
+  zintleCoinStoreSkipTrial,
+} from "./utils/skipTrialQuery";
 import {
   clearAllApiCache,
   discardBootPrefetch,
@@ -2352,6 +2355,9 @@ const CoinsPage = ({
   const searchParams = new URLSearchParams(location.search);
   const isMemberQuery = parseIsMemberQueryParam(searchParams.get("is_member"));
   const skipTrial = zintleCoinStoreSkipTrial(organisationId, location.search);
+  useEffect(() => {
+    rememberZintleSkipTrial(organisationId, skipTrial);
+  }, [organisationId, skipTrial]);
 
   const pixelContext = useMemo(
     () => parseCoinPixelContext(location.search, location.pathname),

@@ -1,10 +1,11 @@
+import { resolveAppId } from "./appIdFromUrl.ts";
 import {
   eventDestinations,
   readAnalyticsUserId,
   shouldSendEventToGoogleAnalytics,
   stripUrlForAnalytics,
   toGoogleAnalyticsParams,
-} from "./googleAnalyticsParams";
+} from "./googleAnalyticsParams.ts";
 
 const BIFFLE_APP_NAME = "biffle-analytics";
 
@@ -21,8 +22,10 @@ function destinationsFor(organisationId: string): {
   measurementId: string;
   adsId: string;
 } {
-  return eventDestinations(organisationId, {
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  return eventDestinations(resolveAppId(organisationId, search), {
     biffle: readEnv("VITE_FIREBASE_MEASUREMENT_ID"),
+    cheebo: readEnv("VITE_FIREBASE_CHEEBO_MEASUREMENT_ID"),
     zintle: readEnv("VITE_FIREBASE_ZINTLE_MEASUREMENT_ID"),
     ads: readEnv("VITE_GOOGLE_ADS_ID"),
   });
@@ -140,7 +143,7 @@ function enqueueGoogleAnalyticsEventNow(args: {
         window as Window & { gtag?: (...args: unknown[]) => void }
       ).gtag;
       // The shared Firebase web app is registered to the Biffle stream.
-      // Send to the organisation measurement id, then to the Ads tag.
+      // Send to the app's measurement id, then to the Ads tag.
       if (typeof gtag === "function") {
         const location = pageLocation();
         if (location) gtag("set", { page_location: location });

@@ -1,4 +1,4 @@
-import { isBiffleOrganisationId } from "./organisationIdFromUrl";
+import type { ClientAppId } from "./appIdFromUrl.ts";
 
 /** GA4 event params are flat scalars. Meta payloads are not. */
 
@@ -129,14 +129,12 @@ export function stripUrlForAnalytics(href: string): string | undefined {
   }
 }
 
-export function measurementIdForOrganisation(
-  organisationId: string,
-  measurementIds: { biffle: string; zintle: string },
+/** Each app has its own stream. A blank id skips the hit, never another app's stream. */
+export function measurementIdForApp(
+  appId: ClientAppId,
+  measurementIds: Record<ClientAppId, string>,
 ): string {
-  const chosen = isBiffleOrganisationId(organisationId)
-    ? measurementIds.biffle
-    : measurementIds.zintle;
-  return chosen.trim();
+  return measurementIds[appId].trim();
 }
 
 /** The app logs this name in Firebase. A website or server copy double-counts it. */
@@ -146,13 +144,13 @@ export function shouldSendEventToGoogleAnalytics(eventName: string): boolean {
   return !GOOGLE_ANALYTICS_SKIPPED_EVENTS.has(eventName.trim());
 }
 
-/** Analytics stream for the organisation, and the Ads tag, kept as separate destinations. */
+/** Analytics stream for the app, and the Ads tag, kept as separate destinations. */
 export function eventDestinations(
-  organisationId: string,
-  ids: { biffle: string; zintle: string; ads: string },
+  appId: ClientAppId,
+  ids: Record<ClientAppId, string> & { ads: string },
 ): { measurementId: string; adsId: string } {
   return {
-    measurementId: measurementIdForOrganisation(organisationId, ids),
+    measurementId: measurementIdForApp(appId, ids),
     adsId: ids.ads.trim(),
   };
 }

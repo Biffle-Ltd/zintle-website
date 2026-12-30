@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   eventDestinations,
-  measurementIdForOrganisation,
+  measurementIdForApp,
   readAnalyticsUserId,
   shouldSendEventToGoogleAnalytics,
   stripUrlForAnalytics,
@@ -109,20 +109,18 @@ describe("stripUrlForAnalytics", () => {
   });
 });
 
-describe("measurementIdForOrganisation", () => {
-  const ids = { biffle: "G-BIFFLE", zintle: "G-ZINTLE" };
+describe("measurementIdForApp", () => {
+  const ids = { biffle: "G-BIFFLE", cheebo: "G-CHEEBO", zintle: "G-ZINTLE" };
 
-  it("routes Biffle and Zintle to different streams", () => {
-    assert.equal(measurementIdForOrganisation("BIFFLE1234", ids), "G-BIFFLE");
-    assert.equal(measurementIdForOrganisation("biffle1234", ids), "G-BIFFLE");
-    assert.equal(measurementIdForOrganisation("ZINTEL1234", ids), "G-ZINTLE");
+  it("routes each app to its own stream", () => {
+    assert.equal(measurementIdForApp("biffle", ids), "G-BIFFLE");
+    assert.equal(measurementIdForApp("cheebo", ids), "G-CHEEBO");
+    assert.equal(measurementIdForApp("zintle", ids), "G-ZINTLE");
   });
 
-  it("treats a blank Zintle id as not configured", () => {
-    assert.equal(
-      measurementIdForOrganisation("ZINTEL1234", { biffle: "G-BIFFLE", zintle: "  " }),
-      "",
-    );
+  it("skips an app with a blank id instead of using another stream", () => {
+    assert.equal(measurementIdForApp("cheebo", { ...ids, cheebo: "  " }), "");
+    assert.equal(measurementIdForApp("zintle", { ...ids, zintle: "  " }), "");
   });
 });
 
@@ -137,16 +135,17 @@ describe("shouldSendEventToGoogleAnalytics", () => {
 describe("eventDestinations", () => {
   const ids = {
     biffle: "G-L0FC4C1CNH",
+    cheebo: "G-TGVZ3C5KE6",
     zintle: "G-E4FZG2DNR8",
     ads: "AW-17856068683",
   };
 
-  it("keeps the Ads tag separate from the organisation measurement id", () => {
-    const zintle = eventDestinations("ZINTEL1234", ids);
+  it("keeps the Ads tag separate from the app measurement id", () => {
+    const zintle = eventDestinations("zintle", ids);
     assert.equal(zintle.measurementId, "G-E4FZG2DNR8");
     assert.equal(zintle.adsId, "AW-17856068683");
 
-    const biffle = eventDestinations("BIFFLE1234", ids);
+    const biffle = eventDestinations("biffle", ids);
     assert.equal(biffle.measurementId, "G-L0FC4C1CNH");
     assert.equal(biffle.adsId, "AW-17856068683");
     assert.notEqual(biffle.measurementId, biffle.adsId);

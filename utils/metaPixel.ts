@@ -1,5 +1,5 @@
-import { enqueueGoogleAnalyticsEvent } from "./googleAnalytics";
-import { isBiffleOrganisationId } from "./organisationIdFromUrl";
+import { enqueueGoogleAnalyticsEvent } from "./googleAnalytics.ts";
+import { isBiffleOrganisationId } from "./organisationIdFromUrl.ts";
 
 /** Zintle Meta Pixel / dataset */
 export const ZINTLE_META_PIXEL_ID = "1223829379897212";

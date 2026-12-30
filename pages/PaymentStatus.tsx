@@ -9,6 +9,7 @@ import {
   getOrganisationIdFromSearch,
 } from "../utils/organisationIdFromUrl";
 import { getJwtFromStorage } from "../utils/authStorage";
+import { coinStorePathAfterPayment } from "../utils/skipTrialQuery";
 
 type ValidateRow = {
   payment_status?: string;
@@ -127,12 +128,7 @@ export const PaymentStatus = () => {
   }, [orderUuid, organisationId, location.search]);
 
   const handleClose = () => {
-    const q = new URLSearchParams();
-    if (organisationId && organisationId !== DEFAULT_ORGANISATION_ID) {
-      q.set("organisation_id", organisationId);
-    }
-    const suffix = q.toString() ? `?${q.toString()}` : "";
-    navigate(`/coins${suffix}`);
+    navigate(coinStorePathAfterPayment(organisationId));
   };
 
   return (

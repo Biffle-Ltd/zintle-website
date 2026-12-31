@@ -198,7 +198,11 @@
       campaign: campaign,
       fbRedirect: fbRedirect,
       noShareChat:
-        coins || welcome || paymentReturn || path === "/coins/history",
+        app === "cheebo" ||
+        coins ||
+        welcome ||
+        paymentReturn ||
+        path === "/coins/history",
       webview: coins || welcome || subscriptions,
       hasAuth: !!token,
       isCampaign: parseIsCampaign(params.get("is_campaign")),

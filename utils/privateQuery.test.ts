@@ -268,6 +268,18 @@ describe("app id in the boot requests", () => {
     );
   });
 
+  it("keeps Biffle's and Zintle's ShareChat off every Cheebo page", () => {
+    const boot = (href: string) =>
+      visit(href).window.__ZNW_BOOT as { cheebo: boolean; noShareChat: boolean };
+    for (const page of ["/campaign", "/campaign/call", "/subscriptions", "/coins"]) {
+      const org = `${page}?organisation_id=BIFFLE1234`;
+      const cheebo = boot(`${org}&app_id=cheebo`);
+      assert.deepEqual([cheebo.cheebo, cheebo.noShareChat], [true, true], page);
+      const biffle = boot(`${org}&app_id=biffle`);
+      assert.deepEqual([biffle.cheebo, biffle.noShareChat], [false, page === "/coins"], page);
+    }
+  });
+
   it("keeps Cheebo on the payment return and on reload, not on a new visit", () => {
     const { session } = visit("/coins?id=T&organisation_id=BIFFLE1234&app_id=cheebo");
     visit("/payment-status?order_id=1&organisation_id=BIFFLE1234", { session });

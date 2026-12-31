@@ -144,13 +144,16 @@ export function shouldSendEventToGoogleAnalytics(eventName: string): boolean {
   return !GOOGLE_ANALYTICS_SKIPPED_EVENTS.has(eventName.trim());
 }
 
-/** Analytics stream for the app, and the Ads tag, kept as separate destinations. */
+/**
+ * Analytics stream for the app, and the Ads tag, kept as separate destinations.
+ * Biffle and Zintle share `ads`. Cheebo's events must not reach it.
+ */
 export function eventDestinations(
   appId: ClientAppId,
-  ids: Record<ClientAppId, string> & { ads: string },
+  ids: Record<ClientAppId, string> & { ads: string; cheeboAds: string },
 ): { measurementId: string; adsId: string } {
   return {
     measurementId: measurementIdForApp(appId, ids),
-    adsId: ids.ads.trim(),
+    adsId: (appId === "cheebo" ? ids.cheeboAds : ids.ads).trim(),
   };
 }

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, describe, it } from "node:test";
+import vm from "node:vm";
 import { setGoogleAnalyticsEnqueueForTests } from "./googleAnalytics.ts";
 import {
   sendMetaPixelCustomEvent,
@@ -30,7 +33,7 @@ describe("meta pixel also sends Google Analytics", () => {
       {
         organisationId: "ZINTEL1234",
         eventName: "coin_store_viewed",
-        params: { user_id: 7, event_info: { price: 49 } },
+        params: { app_id: "zintle", user_id: 7, event_info: { price: 49 } },
       },
     ]);
   });
@@ -81,7 +84,7 @@ describe("meta pixel also sends Google Analytics", () => {
     }
 
     assert.deepEqual(payloads, [
-      { user_id: 7, event_info: { country_code: "91" } },
+      { app_id: "biffle", user_id: 7, event_info: { country_code: "91" } },
     ]);
   });
 
@@ -118,6 +121,56 @@ describe("meta pixel also sends Google Analytics", () => {
       "trackSingle 2366030100910889 PageView",
       "trackSingleCustom 2366030100910889 coin_store_viewed",
     ]);
+  });
+
+  it("names the app in every event, to Meta and to Google", () => {
+    const named: unknown[] = [];
+    const globalWithWindow = globalThis as unknown as { window?: unknown };
+    const previousWindow = globalWithWindow.window;
+    setGoogleAnalyticsEnqueueForTests(({ params }) => {
+      named.push(params?.app_id);
+    });
+    try {
+      for (const [appId, organisationId] of [
+        ["biffle", "BIFFLE1234"],
+        ["cheebo", "BIFFLE1234"],
+        ["zintle", "ZINTEL1234"],
+      ]) {
+        named.length = 0;
+        globalWithWindow.window = {
+          location: { search: `?app_id=${appId}` },
+          fbq: (command: string, _pixel: string, _name: string, payload: { app_id: string }) => {
+            if (command !== "init") named.push(payload.app_id);
+          },
+        };
+        sendMetaPixelPageView(organisationId);
+        sendMetaPixelCustomEvent(organisationId, "coin_store_viewed", {});
+        assert.deepEqual(named, [appId, appId, appId, appId]);
+      }
+    } finally {
+      globalWithWindow.window = previousWindow;
+    }
+  });
+
+  it("starts no other app's pixel on a Cheebo page", () => {
+    const html = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+    const script = html.match(/<script>([^<]*fbevents\.js[^<]*)<\/script>/)?.[1];
+    assert.ok(script);
+    const started = (cheebo: boolean) => {
+      const page = vm.createContext({
+        __ZNW_BOOT: { cheebo },
+        document: {
+          createElement: () => ({}),
+          getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }],
+        },
+      }) as { window?: unknown; fbq?: { queue: ArrayLike<string>[] } };
+      page.window = page;
+      vm.runInContext(script, page);
+      assert.ok(page.fbq, "Meta's script is loaded either way");
+      return Array.from(page.fbq.queue, (call) => call[1]);
+    };
+    assert.deepEqual(started(false), ["1223829379897212", "661930529945825"]);
+    assert.deepEqual(started(true), []);
   });
 
   it("forwards PageView even when the Meta pixel is unavailable", () => {

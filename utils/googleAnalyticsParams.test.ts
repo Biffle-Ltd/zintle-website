@@ -138,6 +138,7 @@ describe("eventDestinations", () => {
     cheebo: "G-TGVZ3C5KE6",
     zintle: "G-E4FZG2DNR8",
     ads: "AW-17856068683",
+    cheeboAds: "",
   };
 
   it("keeps the Ads tag separate from the app measurement id", () => {
@@ -149,5 +150,14 @@ describe("eventDestinations", () => {
     assert.equal(biffle.measurementId, "G-L0FC4C1CNH");
     assert.equal(biffle.adsId, "AW-17856068683");
     assert.notEqual(biffle.measurementId, biffle.adsId);
+  });
+
+  it("never sends Cheebo's events to the Ads tag Biffle and Zintle share", () => {
+    assert.deepEqual(eventDestinations("cheebo", ids), {
+      measurementId: "G-TGVZ3C5KE6",
+      adsId: "",
+    });
+    const own = eventDestinations("cheebo", { ...ids, cheeboAds: "AW-CHEEBO" });
+    assert.equal(own.adsId, "AW-CHEEBO");
   });
 });

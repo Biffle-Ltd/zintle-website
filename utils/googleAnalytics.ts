@@ -1,4 +1,4 @@
-import { currentAppId } from "./appIdFromUrl.ts";
+import { type ClientAppId, currentAppId } from "./appIdFromUrl.ts";
 import {
   eventDestinations,
   readAnalyticsUserId,
@@ -10,6 +10,7 @@ import {
 const BIFFLE_APP_NAME = "biffle-analytics";
 
 type AnalyticsInstance = import("firebase/analytics").Analytics;
+type Gtag = (...args: unknown[]) => void;
 
 let analyticsReady: Promise<AnalyticsInstance | null> | null = null;
 
@@ -18,15 +19,15 @@ function readEnv(name: string): string {
   return env?.[name]?.trim() ?? "";
 }
 
-function destinationsFor(organisationId: string): {
-  measurementId: string;
-  adsId: string;
-} {
-  return eventDestinations(currentAppId(organisationId), {
+type Destinations = { measurementId: string; adsId: string };
+
+function destinationsFor(appId: ClientAppId): Destinations {
+  return eventDestinations(appId, {
     biffle: readEnv("VITE_FIREBASE_MEASUREMENT_ID"),
     cheebo: readEnv("VITE_FIREBASE_CHEEBO_MEASUREMENT_ID"),
     zintle: readEnv("VITE_FIREBASE_ZINTLE_MEASUREMENT_ID"),
     ads: readEnv("VITE_GOOGLE_ADS_ID"),
+    cheeboAds: readEnv("VITE_GOOGLE_ADS_ID_CHEEBO"),
   });
 }
 
@@ -116,6 +117,51 @@ function loadAnalytics(): Promise<AnalyticsInstance | null> {
   return analyticsReady;
 }
 
+/**
+ * Loads gtag for Cheebo's own stream. The Firebase web app above is registered
+ * to the Biffle stream, so starting it would count the visit there as well.
+ */
+function loadCheeboGtag(measurementId: string): Gtag {
+  const w = window as Window & { dataLayer?: unknown[]; gtag?: Gtag };
+  if (w.gtag) return w.gtag;
+  const dataLayer = (w.dataLayer ??= []);
+  const gtag: Gtag = function () {
+    // gtag.js only accepts an `arguments` object here, not an array.
+    dataLayer.push(arguments);
+  };
+  w.gtag = gtag;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+  document.head.appendChild(script);
+  // Cheebo's stream has a Tag Manager container. For such a stream Google ignores
+  // what `config` passes and sends its own page_view, unless `set` comes before `js`.
+  gtag("set", analyticsConfig());
+  gtag("js", new Date());
+  gtag("config", measurementId, analyticsConfig());
+  return gtag;
+}
+
+/** Send to the app's measurement id, then to its Ads tag. */
+function sendWithGtag(
+  gtag: Gtag,
+  eventName: string,
+  params: Record<string, string | number>,
+  { measurementId, adsId }: Destinations,
+): void {
+  const location = pageLocation();
+  if (location) gtag("set", { page_location: location });
+  gtag("config", measurementId, { send_page_view: false });
+  gtag("event", eventName, { ...params, send_to: measurementId });
+  if (adsId) {
+    if (configuredAdsId !== adsId) {
+      gtag("config", adsId, { send_page_view: false });
+      configuredAdsId = adsId;
+    }
+    gtag("event", eventName, { ...params, send_to: adsId });
+  }
+}
+
 function enqueueGoogleAnalyticsEventNow(args: {
   organisationId: string;
   eventName: string;
@@ -123,7 +169,9 @@ function enqueueGoogleAnalyticsEventNow(args: {
 }): void {
   const eventName = args.eventName.trim();
   if (!eventName || !shouldSendEventToGoogleAnalytics(eventName)) return;
-  const { measurementId, adsId } = destinationsFor(args.organisationId);
+  const appId = currentAppId(args.organisationId);
+  const destinations = destinationsFor(appId);
+  const { measurementId } = destinations;
   if (!measurementId) return;
 
   const userId = readAnalyticsUserId(args.params);
@@ -133,28 +181,22 @@ function enqueueGoogleAnalyticsEventNow(args: {
     params.page_location = location;
   }
 
+  if (appId === "cheebo") {
+    const gtag = loadCheeboGtag(measurementId);
+    if (userId) gtag("set", { user_id: userId });
+    sendWithGtag(gtag, eventName, params, destinations);
+    return;
+  }
+
   void loadAnalytics()
     .then(async (analytics) => {
       if (!analytics) return;
       const { logEvent, setUserId } = await import("firebase/analytics");
       if (userId) setUserId(analytics, userId);
-      const gtag = (
-        window as Window & { gtag?: (...args: unknown[]) => void }
-      ).gtag;
+      const gtag = (window as Window & { gtag?: Gtag }).gtag;
       // The shared Firebase web app is registered to the Biffle stream.
-      // Send to the app's measurement id, then to the Ads tag.
       if (typeof gtag === "function") {
-        const location = pageLocation();
-        if (location) gtag("set", { page_location: location });
-        gtag("config", measurementId, { send_page_view: false });
-        gtag("event", eventName, { ...params, send_to: measurementId });
-        if (adsId) {
-          if (configuredAdsId !== adsId) {
-            gtag("config", adsId, { send_page_view: false });
-            configuredAdsId = adsId;
-          }
-          gtag("event", eventName, { ...params, send_to: adsId });
-        }
+        sendWithGtag(gtag, eventName, params, destinations);
         return;
       }
       logEvent(analytics, eventName, { ...params, send_to: measurementId });
